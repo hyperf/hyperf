@@ -1,12 +1,23 @@
-# v3.2.6 - TBD
+# v3.2.7 - TBD
+
+## Optimized
+
+- [#7848](https://github.com/hyperf/hyperf/pull/7848) Added return types to `Hyperf\Serializer\Serializer::normalize()` and `denormalize()` to align with the Symfony serializer interfaces. Note that subclasses overriding these methods must now declare compatible return types, and empty countable traversables other than `ArrayObject` are normalized to `[]` instead of being returned as-is.
+
+# v3.2.6 - 2026-11-14
 
 ## Fixed
 
 - [#7805](https://github.com/hyperf/hyperf/pull/7805) Fixed an issue where second-level scheduled tasks could begin their cycle at a non-aligned offset instead of the start of the minute.
-- [#7830](https://github.com/hyperf/hyperf/pull/7830) Fixed bug that command crontab closes the worker-exit coordinator.
 - [#7820](https://github.com/hyperf/hyperf/pull/7820) Fixed bug that command cannot work for `PHP 8.5`.
 - [#7821](https://github.com/hyperf/hyperf/pull/7821) Fixed PHP 8.1 deprecation warnings caused by null array offsets in `BelongsTo` and `MorphTo` relationships.
+- [#7829](https://github.com/hyperf/hyperf/pull/7829) Fixed bug that `Hyperf\Crontab\Strategy\Executor` triggers a deprecation warning by calling `Carbon::floatDiffInRealSeconds()`.
 - [#7830](https://github.com/hyperf/hyperf/pull/7830) Fixed crontab command tasks closing worker-exit coordinator and failing other tasks.
+
+## Optimized
+
+- [#7824](https://github.com/hyperf/hyperf/pull/7824) Avoid broadcasting configuration to the current process when using `config-center`.
+- [#7833](https://github.com/hyperf/hyperf/pull/7833) Optimized the constraint of `egulias/email-validator` to `^3.0 || ^4.0` for `hyperf/validation`.
 
 # v3.2.5 - 2026-09-15
 
