@@ -1,5 +1,9 @@
 # v3.2.7 - TBD
 
+## Optimized
+
+- [#7848](https://github.com/hyperf/hyperf/pull/7848) Added return types to `Hyperf\Serializer\Serializer::normalize()` and `denormalize()` to align with the Symfony serializer interfaces. Note that subclasses overriding these methods must now declare compatible return types, and empty countable traversables other than `ArrayObject` are normalized to `[]` instead of being returned as-is.
+
 # v3.2.6 - 2026-11-14
 
 ## Fixed
