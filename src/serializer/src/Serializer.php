@@ -13,7 +13,6 @@ declare(strict_types=1);
 namespace Hyperf\Serializer;
 
 use ArrayObject;
-use Countable;
 use Hyperf\Contract\NormalizerInterface as Normalizer;
 use Symfony\Component\Serializer\Encoder\ChainDecoder;
 use Symfony\Component\Serializer\Encoder\ChainEncoder;
@@ -154,7 +153,7 @@ class Serializer implements Normalizer, SerializerInterface, NormalizerInterface
         }
 
         if (is_array($object) || $object instanceof Traversable) {
-            if ($object instanceof Countable && $object->count() === 0) {
+            if ($object instanceof ArrayObject && $object->count() === 0) {
                 return $object;
             }
 
