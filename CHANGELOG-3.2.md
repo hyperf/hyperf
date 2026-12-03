@@ -1,5 +1,9 @@
 # v3.2.7 - TBD
 
+## Added
+
+- [#7818](https://github.com/hyperf/hyperf/pull/7818) Added `yaml_dir` config for `hyperf/swagger`, which generates a `<server>.yaml` document for each server when configured.
+
 ## Fixed
 
 - [#7832](https://github.com/hyperf/hyperf/pull/7832) Fixed `insertGetId` failing with `TypeError` for the ODBC connection of `database-sqlserver`.
@@ -9,6 +13,7 @@
 
 ## Optimized
 
+- [#7818](https://github.com/hyperf/hyperf/pull/7818) Supported `zircote/swagger-php` `^4.6 || ^6.0` (6.x is used by default) and added a compatibility test matrix for PHP 8.2, 8.4 and 8.5. Note that `QueryParameter` and `RequestBody` now forward their arguments by name, so vendor extensions (`x`) and attachables stay correct across swagger-php versions.
 - [#7848](https://github.com/hyperf/hyperf/pull/7848) Added return types to `Hyperf\Serializer\Serializer::normalize()` and `denormalize()` to align with the Symfony serializer interfaces. Note that subclasses overriding these methods must now declare compatible return types, and empty countable traversables other than `ArrayObject` are normalized to `[]` instead of being returned as-is.
 
 # v3.2.6 - 2026-11-14
