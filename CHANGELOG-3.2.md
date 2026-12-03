@@ -1,4 +1,30 @@
-# v3.2.6 - TBD
+# v3.2.7 - TBD
+
+## Fixed
+
+- [#7832](https://github.com/hyperf/hyperf/pull/7832) Fixed `insertGetId` failing with `TypeError` for the ODBC connection of `database-sqlserver`.
+- [#7834](https://github.com/hyperf/hyperf/pull/7834) Fixed bug that the `ascii` validation rule treats arrays as valid and crashes on objects, by rejecting non-string and non-numeric values defensively. Note that `null` and boolean values now fail the rule instead of being accepted.
+- [#7837](https://github.com/hyperf/hyperf/pull/7837) Fixed bug that `Model::toArray()` triggers a PHP 8.5 deprecation warning when `UPDATED_AT` is set to `null`, by filtering null timestamp columns in `Model::getDates()`.
+- [#7847](https://github.com/hyperf/hyperf/pull/7847) Fixed SQLite schema commands validation which never worked due to a non-existent connection class, by comparing the connection driver name instead. Note that `dropForeign()` and multiple `dropColumn`/`renameColumn` calls in a single modification now throw a `BadMethodCallException` on SQLite instead of silently succeeding without effect.
+
+## Optimized
+
+- [#7848](https://github.com/hyperf/hyperf/pull/7848) Added return types to `Hyperf\Serializer\Serializer::normalize()` and `denormalize()` to align with the Symfony serializer interfaces. Note that subclasses overriding these methods must now declare compatible return types, and empty countable traversables other than `ArrayObject` are normalized to `[]` instead of being returned as-is.
+
+# v3.2.6 - 2026-11-14
+
+## Fixed
+
+- [#7805](https://github.com/hyperf/hyperf/pull/7805) Fixed an issue where second-level scheduled tasks could begin their cycle at a non-aligned offset instead of the start of the minute.
+- [#7820](https://github.com/hyperf/hyperf/pull/7820) Fixed bug that command cannot work for `PHP 8.5`.
+- [#7821](https://github.com/hyperf/hyperf/pull/7821) Fixed PHP 8.1 deprecation warnings caused by null array offsets in `BelongsTo` and `MorphTo` relationships.
+- [#7829](https://github.com/hyperf/hyperf/pull/7829) Fixed bug that `Hyperf\Crontab\Strategy\Executor` triggers a deprecation warning by calling `Carbon::floatDiffInRealSeconds()`.
+- [#7830](https://github.com/hyperf/hyperf/pull/7830) Fixed crontab command tasks closing worker-exit coordinator and failing other tasks.
+
+## Optimized
+
+- [#7824](https://github.com/hyperf/hyperf/pull/7824) Avoid broadcasting configuration to the current process when using `config-center`.
+- [#7833](https://github.com/hyperf/hyperf/pull/7833) Optimized the constraint of `egulias/email-validator` to `^3.0 || ^4.0` for `hyperf/validation`.
 
 # v3.2.5 - 2026-09-15
 
