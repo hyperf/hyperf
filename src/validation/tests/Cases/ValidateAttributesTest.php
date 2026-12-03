@@ -98,6 +98,13 @@ class ValidateAttributesTest extends TestCase
         $this->assertFalse($validator->validateAscii('', []));
         $this->assertFalse($validator->validateAscii('', null));
         $this->assertFalse($validator->validateAscii('', new stdClass()));
+        $this->assertFalse($validator->validateAscii('', true));
+        $this->assertFalse($validator->validateAscii('', new class implements Stringable {
+            public function __toString(): string
+            {
+                return 'abc';
+            }
+        }));
     }
 
     public function testValidateJson()
