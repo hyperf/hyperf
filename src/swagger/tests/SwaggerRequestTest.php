@@ -29,6 +29,9 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
+/**
+ * @internal
+ */
 #[CoversNothing]
 class SwaggerRequestTest extends TestCase
 {

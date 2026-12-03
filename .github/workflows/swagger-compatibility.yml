@@ -19,6 +19,9 @@ jobs:
   test:
     name: PHP ${{ matrix.php }} / swagger-php ${{ matrix.swagger }}
     runs-on: ubuntu-latest
+    env:
+      PHP_VERSION: ${{ matrix.php }}
+      SW_VERSION: v6.1.7
     strategy:
       fail-fast: false
       matrix:
