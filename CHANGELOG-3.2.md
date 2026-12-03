@@ -2,6 +2,7 @@
 
 ## Fixed
 
+- [#7832](https://github.com/hyperf/hyperf/pull/7832) Fixed `insertGetId` failing with `TypeError` for the ODBC connection of `database-sqlserver`.
 - [#7834](https://github.com/hyperf/hyperf/pull/7834) Fixed bug that the `ascii` validation rule treats arrays as valid and crashes on objects, by rejecting non-string and non-numeric values defensively. Note that `null` and boolean values now fail the rule instead of being accepted.
 - [#7837](https://github.com/hyperf/hyperf/pull/7837) Fixed bug that `Model::toArray()` triggers a PHP 8.5 deprecation warning when `UPDATED_AT` is set to `null`, by filtering null timestamp columns in `Model::getDates()`.
 - [#7847](https://github.com/hyperf/hyperf/pull/7847) Fixed SQLite schema commands validation which never worked due to a non-existent connection class, by comparing the connection driver name instead. Note that `dropForeign()` and multiple `dropColumn`/`renameColumn` calls in a single modification now throw a `BadMethodCallException` on SQLite instead of silently succeeding without effect.
@@ -19,7 +20,6 @@
 - [#7821](https://github.com/hyperf/hyperf/pull/7821) Fixed PHP 8.1 deprecation warnings caused by null array offsets in `BelongsTo` and `MorphTo` relationships.
 - [#7829](https://github.com/hyperf/hyperf/pull/7829) Fixed bug that `Hyperf\Crontab\Strategy\Executor` triggers a deprecation warning by calling `Carbon::floatDiffInRealSeconds()`.
 - [#7830](https://github.com/hyperf/hyperf/pull/7830) Fixed crontab command tasks closing worker-exit coordinator and failing other tasks.
-- [#7832](https://github.com/hyperf/hyperf/pull/7832) Fixed `insertGetId` failing with `TypeError` for the ODBC connection of `database-sqlserver`.
 
 ## Optimized
 
