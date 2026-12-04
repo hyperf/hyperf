@@ -293,7 +293,7 @@ class UserBookService
 }
 ```
 
-CacheEvict 支援在同一方法上重複宣告，多條清理規則會依照宣告順序依序執行。
+CacheEvict 支援在同一方法上重複宣告，多條清理規則會按照宣告順序依次執行。
 
 ```php
 <?php
