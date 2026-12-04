@@ -1,10 +1,13 @@
-# v3.2.7 - TBD
+# v3.2.8 - TBD
+
+# v3.2.7 - 2026-12-04
 
 ## Fixed
 
 - [#7832](https://github.com/hyperf/hyperf/pull/7832) Fixed `insertGetId` failing with `TypeError` for the ODBC connection of `database-sqlserver`.
-- [#7834](https://github.com/hyperf/hyperf/pull/7834) Fixed bug that the `ascii` validation rule treats arrays as valid and crashes on objects, by rejecting non-string and non-numeric values defensively. Note that `null` and boolean values now fail the rule instead of being accepted.
+- [#7834](https://github.com/hyperf/hyperf/pull/7834) Fixed bug that the `ascii` validation rule treats arrays as valid and crashes on objects, by rejecting non-string and non-numeric values defensively. Note that `null`, boolean values, arrays and objects (including `Stringable` instances) now fail the rule, instead of being accepted or throwing a `TypeError`.
 - [#7837](https://github.com/hyperf/hyperf/pull/7837) Fixed bug that `Model::toArray()` triggers a PHP 8.5 deprecation warning when `UPDATED_AT` is set to `null`, by filtering null timestamp columns in `Model::getDates()`.
+- [#7840](https://github.com/hyperf/hyperf/pull/7840) Fixed bug that `SwowServer` cannot start an HTTP server when using Swow 2.x, because the HTTP server no longer extends `Swow\Socket`.
 - [#7847](https://github.com/hyperf/hyperf/pull/7847) Fixed SQLite schema commands validation which never worked due to a non-existent connection class, by comparing the connection driver name instead. Note that `dropForeign()` and multiple `dropColumn`/`renameColumn` calls in a single modification now throw a `BadMethodCallException` on SQLite instead of silently succeeding without effect.
 
 ## Added
