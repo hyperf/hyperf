@@ -9,6 +9,7 @@
 
 ## Added
 
+- [#7806](https://github.com/hyperf/hyperf/pull/7806) Added support for repeatable `CacheEvict` annotations, so a method can evict multiple cache rules in declaration order. Note that the value stored in `AnnotationCollector` is now always a `MultipleAnnotation`, even when only one `CacheEvict` is declared.
 - [#7843](https://github.com/hyperf/hyperf/pull/7843) Added the `cloud_name` option to the factories of `nacos` and `config-nacos`, which is used to enable aliyun mse signature for grpc clients.
 
 ## Optimized
