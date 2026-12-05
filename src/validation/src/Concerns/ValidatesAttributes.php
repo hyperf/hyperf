@@ -1539,6 +1539,7 @@ trait ValidatesAttributes
         if (! is_string($value) && ! is_numeric($value)) {
             return false;
         }
+
         return Str::startsWith((string) $value, $parameters);
     }
 
@@ -1547,6 +1548,7 @@ trait ValidatesAttributes
         if (! is_string($value) && ! is_numeric($value)) {
             return false;
         }
+
         return ! Str::startsWith((string) $value, $parameters);
     }
 
@@ -1560,6 +1562,7 @@ trait ValidatesAttributes
         if (! is_string($value) && ! is_numeric($value)) {
             return false;
         }
+
         return Str::endsWith((string) $value, $parameters);
     }
 
@@ -1568,6 +1571,7 @@ trait ValidatesAttributes
         if (! is_string($value) && ! is_numeric($value)) {
             return false;
         }
+
         return ! Str::endsWith((string) $value, $parameters);
     }
 
