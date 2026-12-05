@@ -22,6 +22,7 @@ php bin/hyperf.php vendor:publish hyperf/swagger
 | enable   | 是否啟用 Swagger 文件生成器                                     |
 | port     | Swagger 文件生成器的埠號                                    |
 | json_dir | Swagger 文件生成器生成的 JSON 檔案儲存目錄                       |
+| yaml_dir | Swagger 文件生成器生成的 YAML 檔案儲存目錄，預設不生成            |
 | html     | Swagger 文件生成器生成的 HTML 檔案儲存路徑                       |
 | url      | Swagger 文件的 URL 路徑                                         |
 | auto_generate | 是否自動生成 Swagger 文件                                     |
@@ -177,6 +178,7 @@ return [
     'enable' => true,
     'port' => 9500,
     'json_dir' => BASE_PATH . '/storage/swagger',
+    'yaml_dir' => null,
     'html' => <<<'HTML'
 <!DOCTYPE html>
 <html lang="en">
