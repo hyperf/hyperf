@@ -85,17 +85,6 @@ class SenderTest extends TestCase
         $this->assertFalse($res);
     }
 
-    protected function getContainer(array $config = [])
-    {
-        $container = Mockery::mock(ContainerInterface::class);
-        ApplicationContext::setContainer($container);
-
-        $container->shouldReceive('get')->with(StdoutLoggerInterface::class)->andReturn(new StdoutLogger());
-        $container->shouldReceive('get')->with(ConfigInterface::class)->andReturn(new Config($config));
-
-        return $container;
-    }
-
     public function testPushReturnsFalseWhenProxyFailedInProcessMode()
     {
         $container = $this->getContainer();
@@ -124,5 +113,16 @@ class SenderTest extends TestCase
         $sender->setWorkerId(0);
 
         $this->assertTrue($sender->push(1, 'data'));
+    }
+
+    protected function getContainer(array $config = [])
+    {
+        $container = Mockery::mock(ContainerInterface::class);
+        ApplicationContext::setContainer($container);
+
+        $container->shouldReceive('get')->with(StdoutLoggerInterface::class)->andReturn(new StdoutLogger());
+        $container->shouldReceive('get')->with(ConfigInterface::class)->andReturn(new Config($config));
+
+        return $container;
     }
 }
