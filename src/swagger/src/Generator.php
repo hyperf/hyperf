@@ -40,7 +40,9 @@ class Generator
         $servers = (array) $this->config->get('swagger.server', []);
 
         $generator = new \OpenApi\Generator();
+        /* @phpstan-ignore-next-line */
         if (method_exists($generator, 'setProcessors')) {
+            /* @phpstan-ignore-next-line */
             $generator->setAliases(\OpenApi\Generator::DEFAULT_ALIASES)
                 ->setNamespaces(\OpenApi\Generator::DEFAULT_NAMESPACES)
                 ->setProcessors([
