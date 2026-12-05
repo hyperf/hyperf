@@ -219,7 +219,7 @@ jobs:
         run: |
           cp .travis/.env.example .env
           composer remove friendsofphp/php-cs-fixer --dev -W
-          composer remove symfony/console --dev -W
+          composer remove symfony/console --dev -W || true
           composer require "psr/container:${{ matrix.version }}"
           composer update -oW
       - name: Run Test Cases

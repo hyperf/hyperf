@@ -8,6 +8,10 @@
 
 - [#7818](https://github.com/hyperf/hyperf/pull/7818) Supported `zircote/swagger-php` `^4.6 || ^6.0` (6.x is used by default) and added a compatibility test matrix for PHP 8.2, 8.4 and 8.5. Note that `Property`, `QueryParameter` and `RequestBody` now forward their arguments by name, so vendor extensions (`x`) and attachables stay correct across swagger-php versions.
 
+## Fixed
+
+- [#7818](https://github.com/hyperf/hyperf/pull/7818) Fixed the PHPStan error `function.resultUnused` reported by PHPStan 2.0 for `Hyperf\ViewEngine\Concern\ManagesComponents::endSlot()`, by removing an unused `last()` call that had no effect.
+
 # v3.2.7 - 2026-12-04
 
 ## Fixed
