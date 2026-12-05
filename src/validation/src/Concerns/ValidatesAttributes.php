@@ -126,6 +126,10 @@ trait ValidatesAttributes
      */
     public function validateAscii(string $attribute, mixed $value): bool
     {
+        if (! is_string($value) && ! is_numeric($value)) {
+            return false;
+        }
+
         if ($value === '') {
             return true;
         }
@@ -822,7 +826,7 @@ trait ValidatesAttributes
      */
     public function validateLowercase(string $attribute, mixed $value, array $parameters): bool
     {
-        return Str::lower($value) === $value;
+        return is_string($value) && Str::lower($value) === $value;
     }
 
     /**
@@ -832,7 +836,7 @@ trait ValidatesAttributes
      */
     public function validateUppercase(string $attribute, mixed $value, array $parameters): bool
     {
-        return Str::upper($value) === $value;
+        return is_string($value) && Str::upper($value) === $value;
     }
 
     /**
@@ -1532,12 +1536,18 @@ trait ValidatesAttributes
      */
     public function validateStartsWith(string $attribute, $value, array $parameters): bool
     {
-        return Str::startsWith($value, $parameters);
+        if (! is_string($value) && ! is_numeric($value)) {
+            return false;
+        }
+        return Str::startsWith((string) $value, $parameters);
     }
 
     public function validateDoesntStartWith(string $attribute, mixed $value, array $parameters): bool
     {
-        return ! Str::startsWith($value, $parameters);
+        if (! is_string($value) && ! is_numeric($value)) {
+            return false;
+        }
+        return ! Str::startsWith((string) $value, $parameters);
     }
 
     /**
@@ -1547,12 +1557,18 @@ trait ValidatesAttributes
      */
     public function validateEndsWith(string $attribute, $value, array $parameters): bool
     {
-        return Str::endsWith($value, $parameters);
+        if (! is_string($value) && ! is_numeric($value)) {
+            return false;
+        }
+        return Str::endsWith((string) $value, $parameters);
     }
 
     public function validateDoesntEndWith($attribute, $value, $parameters): bool
     {
-        return ! Str::endsWith($value, $parameters);
+        if (! is_string($value) && ! is_numeric($value)) {
+            return false;
+        }
+        return ! Str::endsWith((string) $value, $parameters);
     }
 
     /**

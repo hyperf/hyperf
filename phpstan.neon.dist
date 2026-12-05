@@ -64,7 +64,6 @@ parameters:
     - message: '#Match arm is unreachable because previous comparison is always true#'
       path: src/amqp/src/IO/IOFactory.php
     - '#.*TKey.*TValue#'
-    - '#Method Hyperf\\Serializer\\Serializer::normalize\(\) should return array\|ArrayObject\|bool\|float\|int\|string\|null#'
     - '#Class RedisSentinel constructor invoked with .*#'
     - '#Hyperf\\Engine\\Http\\Server#'
     - '#Class Hyperf\\Logger\\Logger extends @final class Monolog\\Logger#'
