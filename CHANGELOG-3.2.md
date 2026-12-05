@@ -6,7 +6,7 @@
 
 ## Optimized
 
-- [#7818](https://github.com/hyperf/hyperf/pull/7818) Supported `zircote/swagger-php` `^4.6 || ^6.0` (6.x is used by default) and added a compatibility test matrix for PHP 8.2, 8.4 and 8.5. Note that `Property`, `QueryParameter` and `RequestBody` now forward their arguments by name, so vendor extensions (`x`) and attachables stay correct across swagger-php versions.
+- [#7818](https://github.com/hyperf/hyperf/pull/7818) Supported PHP 8.5 by upgrading `zircote/swagger-php` to `^4.6 || ^6.0` (6.x is used by default, as 4.x does not support PHP 8.5), and added a compatibility test matrix for PHP 8.2, 8.4 and 8.5. Note that `Property`, `QueryParameter` and `RequestBody` now forward their arguments by name, so vendor extensions (`x`) and attachables stay correct across swagger-php versions.
 
 ## Fixed
 
