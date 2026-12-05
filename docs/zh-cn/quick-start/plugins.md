@@ -20,7 +20,6 @@
 - Hyperf 顶级菜单：代码生成（`gen:*`）与常用命令（`migrate`、`start`、`describe:routes` 等）一键在内置 Terminal 执行
 - 命令类行标记：`Hyperf\Command\Command` 子类类名旁的运行按钮，点击直接执行命令
 
-
 ### 数据库插件
 
 可以在 PhpStorm 中安装 [Hyperf Query](https://github.com/tw2066/hyperf-query-intellij) 插件，为 Hyperf 查询构造器提供数据库集成支持。它配合 DataGrip 为数据库 schema、表、视图和列提供自动补全，主要功能如下：

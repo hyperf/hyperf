@@ -20,7 +20,6 @@
 - Hyperf 頂級選單：程式碼生成（`gen:*`）與常用命令（`migrate`、`start`、`describe:routes` 等）一鍵在內建 Terminal 執行
 - 命令類行標記：`Hyperf\Command\Command` 子類類名旁的執行按鈕，點選直接執行命令
 
-
 ### 資料庫外掛
 
 可以在 PhpStorm 中安裝 [Hyperf Query](https://github.com/tw2066/hyperf-query-intellij) 外掛，為 Hyperf 查詢構造器提供資料庫整合支援。它配合 DataGrip 為資料庫 schema、表、檢視和列提供自動補全，主要功能如下：
