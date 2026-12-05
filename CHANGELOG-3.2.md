@@ -10,6 +10,7 @@
 
 ## Fixed
 
+- [#7800](https://github.com/hyperf/hyperf/pull/7800) Fixed bug that `Hyperf\WebSocketServer\Sender::push()` and `disconnect()` always returned `true` even when the frame was not sent in async server mode. `Sender::__call()` now returns `false` when the connection is not active in `SWOOLE_PROCESS` mode; in `SWOOLE_BASE` mode it still falls back to a pipe message and returns `true`, because the fd may be owned by another worker. Test coverage for both modes was added in [#7801](https://github.com/hyperf/hyperf/pull/7801).
 - [#7818](https://github.com/hyperf/hyperf/pull/7818) Fixed the PHPStan error `function.resultUnused` reported by PHPStan 2.0 for `Hyperf\ViewEngine\Concern\ManagesComponents::endSlot()`, by removing an unused `last()` call that had no effect.
 
 # v3.2.7 - 2026-12-04
