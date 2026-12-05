@@ -211,7 +211,7 @@ class DemoConsumer extends ConsumerMessage
 | 返回值                       | 行為                                                                 |
 |------------------------------|----------------------------------------------------------------------|
 | \Hyperf\Amqp\Result::ACK     | 確認消息正確被消費掉了                                               |
-| \Hyperf\Amqp\Result::NACK    | 消息沒有被正確消費掉，以 `basic_nack` 方法來響應                     |
+| \Hyperf\Amqp\Result::NACK    | 消息沒有被正確消費掉，以 `basic_nack` 方法來響應，並使消息重新入列（默認情況）                     |
 | \Hyperf\Amqp\Result::REQUEUE | 消息沒有被正確消費掉，以 `basic_reject` 方法來響應，並使消息重新入列 |
 | \Hyperf\Amqp\Result::DROP    | 消息沒有被正確消費掉，以 `basic_reject` 方法來響應                   |
 
