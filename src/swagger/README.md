@@ -115,7 +115,7 @@ http://127.0.0.1:9500/swagger?search=/http.json
 
 ## Compatibility tests
 
-The component is tested on PHP 8.2, 8.4, and 8.5 with both swagger-php 4.x and 6.x. Run the component tests from the monorepo with:
+The component is tested on PHP 8.2, 8.3, 8.4, and 8.5 with both swagger-php 4.x and 6.x. Run the component tests from the monorepo with:
 
 ```bash
 vendor/bin/phpunit src/swagger
