@@ -490,6 +490,29 @@ class QueryBuilderTest extends TestCase
         $this->assertEquals([0 => 1, 1 => 'foo'], $builder->getBindings());
     }
 
+    public function testBasicWhereLikes()
+    {
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->whereLike('name', '%Hyperf%');
+        $this->assertEquals('select * from "users" where "name" like ?', $builder->toSql());
+        $this->assertEquals(['%Hyperf%'], $builder->getBindings());
+
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->whereNotLike('name', '%Hyperf%');
+        $this->assertEquals('select * from "users" where "name" not like ?', $builder->toSql());
+        $this->assertEquals(['%Hyperf%'], $builder->getBindings());
+
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->where('id', 1)->orWhereLike('name', '%Hyperf%');
+        $this->assertEquals('select * from "users" where "id" = ? or "name" like ?', $builder->toSql());
+        $this->assertEquals([1, '%Hyperf%'], $builder->getBindings());
+
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->where('id', 1)->orWhereNotLike('name', '%Hyperf%');
+        $this->assertEquals('select * from "users" where "id" = ? or "name" not like ?', $builder->toSql());
+        $this->assertEquals([1, '%Hyperf%'], $builder->getBindings());
+    }
+
     public function testBasicWhereIns()
     {
         $builder = $this->getBuilder();
