@@ -77,7 +77,15 @@ class HttpServer implements OnRequestInterface
 
     protected function getMetadata(string $path): string
     {
-        $path = rtrim($this->config['json_dir'], '/') . $path;
+        $jsonDir = $this->config['json_dir'];
+        if (! is_string($jsonDir) || $jsonDir === '') {
+            // JSON documents are disabled, only YAML documents are generated.
+            return Json::encode([
+                'openapi' => '3.0.0',
+            ]);
+        }
+
+        $path = rtrim($jsonDir, '/') . $path;
         $id = md5($path);
         if (isset($this->metadata[$id])) {
             return $this->metadata[$id];
