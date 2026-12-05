@@ -208,7 +208,7 @@ Framework menentukan perilaku respons pesan berdasarkan hasil yang dikembalikan 
 | Nilai Kembalian | Perilaku |
 | :--- | :--- |
 | \Hyperf\Amqp\Result::ACK | Konfirmasi bahwa pesan dikonsumsi dengan benar |
-| \Hyperf\Amqp\Result::NACK | Pesan tidak dikonsumsi dengan benar, respons menggunakan method `basic_nack` |
+| \Hyperf\Amqp\Result::NACK | Pesan tidak dikonsumsi dengan benar, respons menggunakan method `basic_nack`, dan masukkan kembali pesan ke antrean (secara default) |
 | \Hyperf\Amqp\Result::REQUEUE | Pesan tidak dikonsumsi dengan benar, respons menggunakan method `basic_reject`, dan masukkan kembali pesan ke antrean |
 | \Hyperf\Amqp\Result::DROP | Pesan tidak dikonsumsi dengan benar, respons menggunakan method `basic_reject` |
 

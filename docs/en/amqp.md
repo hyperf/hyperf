@@ -160,7 +160,7 @@ The framework will determine the response behavior of the message based on the r
 | Return                       | Behavior                                                                 |
 |------------------------------|----------------------------------------------------------------------|
 | \Hyperf\Amqp\Result::ACK     | Confirm that the message has been consumed correctly                                               |
-| \Hyperf\Amqp\Result::NACK    | The message was not consumed correctly, respond with the `basic_nack` method                     |
+| \Hyperf\Amqp\Result::NACK    | The message was not consumed correctly, respond with the `basic_nack` method and requeue the message (by default)                     |
 | \Hyperf\Amqp\Result::REQUEUE | The message was not consumed correctly, respond with the `basic_reject` method and requeue the message |
 | \Hyperf\Amqp\Result::DROP    | The message was not consumed correctly, respond with the `basic_reject` method                   |
 
