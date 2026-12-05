@@ -219,7 +219,7 @@ jobs:
         run: |
           cp .travis/.env.example .env
           composer remove friendsofphp/php-cs-fixer --dev -W
-          composer remove symfony/console --dev -W
+          composer remove symfony/console --dev -W || true
           composer require "psr/container:${{ matrix.version }}"
           composer update -oW
       - name: Run Test Cases
@@ -429,4 +429,36 @@ jobs:
           composer test src/serializer
           composer analyse src/task
           composer test src/task
+
+  swagger:
+    name: Test for Swagger V4.0 ~ V6.0
+    runs-on: 'ubuntu-latest'
+    env:
+      PHP_VERSION: ${{ matrix.php-version }}
+    strategy:
+      matrix:
+        php-version: [ '8.4', '8.3', '8.2', '8.5' ]
+        swagger-version: [ '^4.6', '^6.0' ]
+      max-parallel: 2
+      fail-fast: false
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          tools: phpize
+          extensions: redis, pdo, pdo_mysql, bcmath, swoole
+          ini-values: opcache.enable_cli=1
+          coverage: none
+      - name: Setup Swoole
+        run: ./.travis/swoole.install.sh
+      - name: Setup Packages
+        run: |
+          composer require "zircote/swagger-php:${{ matrix.swagger-version }}" --dev --no-update
+          ./.travis/requirement.install.sh
+      - name: Run Test Cases
+        run: |
+          vendor/bin/phpunit src/swagger
 
