@@ -1,4 +1,6 @@
-# v3.2.8 - TBD
+# v3.2.9 - TBD
+
+# v3.2.8 - 2026-12-10
 
 ## Added
 
@@ -12,6 +14,7 @@
 
 - [#7800](https://github.com/hyperf/hyperf/pull/7800) Fixed bug that `Hyperf\WebSocketServer\Sender::push()` and `disconnect()` always returned `true` even when the frame was not sent in async server mode. `Sender::__call()` now returns `false` when the connection is not active in `SWOOLE_PROCESS` mode; in `SWOOLE_BASE` mode it still falls back to a pipe message and returns `true`, because the fd may be owned by another worker. Test coverage for both modes was added in [#7801](https://github.com/hyperf/hyperf/pull/7801).
 - [#7818](https://github.com/hyperf/hyperf/pull/7818) Fixed the PHPStan error `function.resultUnused` reported by PHPStan 2.0 for `Hyperf\ViewEngine\Concern\ManagesComponents::endSlot()`, by removing an unused `last()` call that had no effect.
+- [#7858](https://github.com/hyperf/hyperf/pull/7858) Fixed an unauthenticated path traversal vulnerability in the Swagger server, which was introduced in [#5404](https://github.com/hyperf/hyperf/pull/5404) and first released in v3.0.7, by resolving the requested metadata path with `realpath()` and only serving regular files located inside the configured `json_dir`. Note that the Swagger server now binds to `127.0.0.1` by default via `swagger.host`, and it is disabled by default in the published config.
 
 # v3.2.7 - 2026-12-04
 
