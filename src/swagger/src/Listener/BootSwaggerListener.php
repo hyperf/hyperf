@@ -52,6 +52,10 @@ class BootSwaggerListener implements ListenerInterface
         }
 
         $port = $config->get('swagger.port', 9500);
+        $host = $config->get('swagger.host', '127.0.0.1');
+        if (! is_string($host) || $host === '') {
+            $host = '127.0.0.1';
+        }
 
         // Setup SwaggerUI Server
         $servers = $config->get('server.servers');
@@ -64,7 +68,7 @@ class BootSwaggerListener implements ListenerInterface
         $servers[] = [
             'name' => 'swagger_' . uniqid(),
             'type' => Server::SERVER_HTTP,
-            'host' => '0.0.0.0',
+            'host' => $host,
             'port' => $port,
             'sock_type' => SocketType::TCP,
             'callbacks' => [

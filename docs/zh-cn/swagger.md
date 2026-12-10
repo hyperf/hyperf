@@ -19,7 +19,8 @@ php bin/hyperf.php vendor:publish hyperf/swagger
 
 | 参数名      | 作用                                                         |
 | -------- | ------------------------------------------------------------ |
-| enable   | 是否启用 Swagger 文档生成器                                     |
+| enable   | 是否启用 Swagger 文档生成器，默认关闭                            |
+| host     | Swagger 文档服务器的监听地址，默认为 `127.0.0.1`；如需允许其他主机访问可设置为 `0.0.0.0` |
 | port     | Swagger 文档生成器的端口号                                    |
 | json_dir | Swagger 文档生成器生成的 JSON 文件保存目录                       |
 | html     | Swagger 文档生成器生成的 HTML 文件保存路径                       |

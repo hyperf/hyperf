@@ -27,6 +27,7 @@ class HttpServer implements OnRequestInterface
 
     protected array $config = [
         'enable' => false,
+        'host' => '127.0.0.1',
         'port' => 9500,
         'json_dir' => BASE_PATH . '/storage/swagger',
         'html' => null,
@@ -64,21 +65,27 @@ class HttpServer implements OnRequestInterface
 
     protected function getMetadata(string $path): string
     {
-        $path = rtrim($this->config['json_dir'], '/') . $path;
-        $id = md5($path);
-        if (isset($this->metadata[$id])) {
-            return $this->metadata[$id];
+        $jsonDir = $this->config['json_dir'];
+        if (! is_string($jsonDir) || $jsonDir === '') {
+            // JSON documents are disabled, only YAML documents are generated.
+            return $this->getDefaultMetadata();
         }
 
-        if (file_exists($path)) {
-            $metadata = file_get_contents($path);
-        } else {
-            $metadata = Json::encode([
-                'openapi' => '3.0.0',
-            ]);
+        $file = $this->resolveMetadataFile($jsonDir, $path);
+        if ($file === null) {
+            return $this->getDefaultMetadata();
         }
 
-        return $this->metadata[$id] = $metadata;
+        if (isset($this->metadata[$file])) {
+            return $this->metadata[$file];
+        }
+
+        $metadata = file_get_contents($file);
+        if ($metadata === false) {
+            return $this->getDefaultMetadata();
+        }
+
+        return $this->metadata[$file] = $metadata;
     }
 
     protected function getHtml(): string
@@ -130,5 +137,49 @@ class HttpServer implements OnRequestInterface
   </body>
 </html>
 HTML;
+    }
+
+    private function resolveMetadataFile(string $jsonDir, string $path): ?string
+    {
+        $jsonDir = realpath($jsonDir);
+        if ($jsonDir === false) {
+            return null;
+        }
+
+        // Do not urldecode the path: PHP filesystem functions do not decode
+        // percent-encoded characters either, and realpath() below canonicalizes
+        // ".", ".." and symlinks before the directory boundary check.
+        $relativePath = ltrim($path, '/\\');
+        if ($relativePath === '' || str_contains($relativePath, "\0")) {
+            return null;
+        }
+
+        $file = realpath($jsonDir . DIRECTORY_SEPARATOR . $relativePath);
+        if ($file === false || ! is_file($file)) {
+            return null;
+        }
+
+        return $this->isPathWithin($file, $jsonDir) ? $file : null;
+    }
+
+    private function isPathWithin(string $path, string $directory): bool
+    {
+        if ($path === $directory) {
+            return false;
+        }
+
+        $prefix = $directory;
+        if (! str_ends_with($prefix, DIRECTORY_SEPARATOR)) {
+            $prefix .= DIRECTORY_SEPARATOR;
+        }
+
+        return str_starts_with($path, $prefix);
+    }
+
+    private function getDefaultMetadata(): string
+    {
+        return Json::encode([
+            'openapi' => '3.0.0',
+        ]);
     }
 }
