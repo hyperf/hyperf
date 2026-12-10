@@ -19,7 +19,8 @@ php bin/hyperf.php vendor:publish hyperf/swagger
 
 | 引數名      | 作用                                                         |
 | -------- | ------------------------------------------------------------ |
-| enable   | 是否啟用 Swagger 文件生成器                                     |
+| enable   | 是否啟用 Swagger 文件生成器，預設關閉                            |
+| host     | Swagger 文件伺服器的監聽地址，預設為 `127.0.0.1`；如需允許其他主機訪問可設定為 `0.0.0.0` |
 | port     | Swagger 文件生成器的埠號                                    |
 | json_dir | Swagger 文件生成器生成的 JSON 檔案儲存目錄                       |
 | yaml_dir | Swagger 文件生成器生成的 YAML 檔案儲存目錄，預設不生成            |
@@ -176,6 +177,7 @@ declare(strict_types=1);
 
 return [
     'enable' => true,
+    'host' => '127.0.0.1',
     'port' => 9500,
     'json_dir' => BASE_PATH . '/storage/swagger',
     'yaml_dir' => null,
