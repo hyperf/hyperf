@@ -40,6 +40,14 @@ class BaseClient
 
     private int $clientCount = 1;
 
+    /**
+     * Context key used to keep the selected client sticky within a coroutine.
+     * It is unique per instance, so that different clients never share the selection.
+     */
+    private ?string $contextKey = null;
+
+    private static int $instanceCount = 0;
+
     public function __construct(private string $hostname, private array $options = [])
     {
         $this->clientCount = max(1, (int) ($this->options['client_count'] ?? 0));
@@ -185,7 +193,8 @@ class BaseClient
 
     private function start(): GrpcClient
     {
-        $key = Context::getOrSet(self::class . '::id', fn () => array_rand($this->grpcClients));
+        $this->contextKey ??= self::class . '::id.' . ++self::$instanceCount;
+        $key = Context::getOrSet($this->contextKey, fn () => array_rand($this->grpcClients));
         $client = $this->grpcClients[$key];
 
         // If the client is already running, return it directly.

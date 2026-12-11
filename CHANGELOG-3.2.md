@@ -1,5 +1,9 @@
 # v3.2.9 - TBD
 
+## Fixed
+
+- [#7862](https://github.com/hyperf/hyperf/pull/7862) Fixed bug that gRPC clients with different `client_count` in the same coroutine share the selected connection index, which caused `Undefined array key` and `Call to a member function isRunning() on null` errors, by keeping the selection per client instance.
+
 # v3.2.8 - 2026-12-10
 
 ## Added
