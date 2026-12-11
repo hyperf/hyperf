@@ -139,6 +139,29 @@ class BaseClientTest extends TestCase
         }
     }
 
+    public function testGrpcClientSelectionIsIsolatedPerInstance()
+    {
+        $this->getContainer();
+
+        for ($i = 0; $i < 20; ++$i) {
+            $p = new Parallel();
+            $p->add(function () {
+                // The first client in the coroutine picks one of its 3 connections,
+                // which must not be reused by other clients with a smaller pool.
+                $pooled = new BaseClient('127.0.0.1:2222', ['client_count' => 3]);
+                $pooledClient = $pooled->_getGrpcClient();
+                $this->assertSame($pooledClient, $pooled->_getGrpcClient());
+
+                $single = new BaseClient('127.0.0.1:2222', ['client_count' => 1]);
+                $singleClient = $single->_getGrpcClient();
+                $this->assertNotSame($pooledClient, $singleClient);
+                $this->assertSame($singleClient, $single->_getGrpcClient());
+                return true;
+            });
+            $p->wait(true);
+        }
+    }
+
     protected function getContainer()
     {
         $container = Mockery::mock(Container::class);
