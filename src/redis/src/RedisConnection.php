@@ -129,33 +129,54 @@ class RedisConnection extends BaseConnection implements ConnectionInterface
             default => $this->createRedis($this->config),
         };
 
-        $options = $this->config['options'] ?? [];
+        try {
+            $options = $this->config['options'] ?? [];
 
-        foreach ($options as $name => $value) {
-            if (is_string($name)) {
-                $name = match (strtolower($name)) {
-                    'serializer' => Redis::OPT_SERIALIZER, // 1
-                    'prefix' => Redis::OPT_PREFIX, // 2
-                    'read_timeout' => Redis::OPT_READ_TIMEOUT, // 3
-                    'scan' => Redis::OPT_SCAN, // 4
-                    'failover' => defined(Redis::class . '::OPT_SLAVE_FAILOVER') ? Redis::OPT_SLAVE_FAILOVER : 5, // 5
-                    'keepalive' => Redis::OPT_TCP_KEEPALIVE, // 6
-                    'compression' => Redis::OPT_COMPRESSION, // 7
-                    'reply_literal' => Redis::OPT_REPLY_LITERAL, // 8
-                    'compression_level' => Redis::OPT_COMPRESSION_LEVEL, // 9
-                    default => throw new InvalidRedisOptionException(sprintf('The redis option key `%s` is invalid.', $name)),
-                };
+            foreach ($options as $name => $value) {
+                if (is_string($name)) {
+                    $name = match (strtolower($name)) {
+                        'serializer' => Redis::OPT_SERIALIZER, // 1
+                        'prefix' => Redis::OPT_PREFIX, // 2
+                        'read_timeout' => Redis::OPT_READ_TIMEOUT, // 3
+                        'scan' => Redis::OPT_SCAN, // 4
+                        'failover' => defined(Redis::class . '::OPT_SLAVE_FAILOVER') ? Redis::OPT_SLAVE_FAILOVER : 5, // 5
+                        'keepalive' => Redis::OPT_TCP_KEEPALIVE, // 6
+                        'compression' => Redis::OPT_COMPRESSION, // 7
+                        'reply_literal' => Redis::OPT_REPLY_LITERAL, // 8
+                        'compression_level' => Redis::OPT_COMPRESSION_LEVEL, // 9
+                        default => throw new InvalidRedisOptionException(sprintf('The redis option key `%s` is invalid.', $name)),
+                    };
+                }
+                $redis->setOption($name, $value);
             }
-            $redis->setOption($name, $value);
-        }
 
-        if ($redis instanceof Redis && isset($auth) && $auth !== '') {
-            $redis->auth($auth);
-        }
+            if ($redis instanceof Redis && isset($auth) && $auth !== '') {
+                if ($redis->auth($auth) !== true) {
+                    $lastError = $redis->getLastError();
+                    throw new ConnectionException(
+                        $lastError ? sprintf('Redis auth failed: %s', $lastError) : 'Redis auth failed.'
+                    );
+                }
+            }
 
-        $database = $this->database ?? $db;
-        if ($database > 0) {
-            $redis->select($database);
+            $database = (int) ($this->database ?? $db);
+            if (! $cluster && $database > 0) {
+                if ($redis->select($database) !== true) {
+                    $lastError = $redis instanceof Redis ? $redis->getLastError() : null;
+                    throw new ConnectionException(
+                        $lastError
+                            ? sprintf('Redis select database %d failed: %s', $database, $lastError)
+                            : sprintf('Redis select database %d failed.', $database)
+                    );
+                }
+            }
+        } catch (Throwable $exception) {
+            try {
+                $redis->close();
+            } catch (Throwable) {
+            }
+
+            throw $exception;
         }
 
         $this->connection = $redis;
@@ -178,14 +199,19 @@ class RedisConnection extends BaseConnection implements ConnectionInterface
     public function release(): void
     {
         try {
-            if ($this->database && $this->database != $this->config['db']) {
+            if ($this->database !== null && $this->database !== (int) $this->config['db']) {
                 // Select the origin db after execute select.
-                $this->select($this->config['db']);
+                if ($this->select((int) $this->config['db']) === false) {
+                    $this->lastUseTime = 0.0;
+                }
                 $this->database = null;
             }
-            parent::release();
         } catch (Throwable $exception) {
+            $this->database = null;
+            $this->lastUseTime = 0.0;
             $this->log('Release connection failed, caused by ' . $exception, LogLevel::CRITICAL);
+        } finally {
+            parent::release();
         }
     }
 

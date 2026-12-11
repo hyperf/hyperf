@@ -14,14 +14,20 @@ namespace HyperfTest\Redis;
 
 use Hyperf\Config\Config;
 use Hyperf\Context\ApplicationContext;
+use Hyperf\Context\Context;
 use Hyperf\Contract\ConfigInterface;
 use Hyperf\Contract\StdoutLoggerInterface;
 use Hyperf\Di\Container;
 use Hyperf\Pool\Channel;
+use Hyperf\Pool\Exception\ConnectionException;
 use Hyperf\Pool\LowFrequencyInterface;
 use Hyperf\Pool\Pool;
 use Hyperf\Pool\PoolOption;
 use Hyperf\Redis\Frequency;
+use Hyperf\Redis\Pool\PoolFactory;
+use Hyperf\Redis\Pool\RedisPool;
+use Hyperf\Redis\Redis as HyperfRedis;
+use Hyperf\Redis\RedisConnection;
 use Hyperf\Support\Reflection\ClassInvoker;
 use HyperfTest\Redis\Stub\RedisConnectionStub;
 use HyperfTest\Redis\Stub\RedisPoolStub;
@@ -30,6 +36,8 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
+use Redis;
+use RuntimeException;
 
 /**
  * @internal
@@ -159,7 +167,175 @@ class RedisConnectionTest extends TestCase
         $connection->release();
     }
 
-    private function getDefaultPoolConfig()
+    public function testReconnectThrowsAndClosesWhenAuthFails()
+    {
+        $redis = Mockery::mock(Redis::class);
+        $redis->shouldReceive('auth')->once()->with('secret')->andReturnFalse();
+        $redis->shouldReceive('getLastError')->once()->andReturn('WRONGPASS invalid password');
+        $redis->shouldNotReceive('select');
+        $redis->shouldReceive('close')->once()->andReturnTrue();
+
+        $container = Mockery::mock(ContainerInterface::class);
+        $container->shouldReceive('has')->with(StdoutLoggerInterface::class)->andReturnFalse();
+        $container->shouldReceive('has')->with(EventDispatcherInterface::class)->andReturnFalse();
+
+        try {
+            $this->makeMockedRedisConnection($container, Mockery::mock(Pool::class), [
+                'host' => '127.0.0.1',
+                'port' => 6379,
+                'auth' => 'secret',
+                'db' => 2,
+            ], $redis);
+            $this->fail('Expected ConnectionException when Redis auth fails.');
+        } catch (ConnectionException $exception) {
+            $this->assertStringContainsString('WRONGPASS invalid password', $exception->getMessage());
+            $this->assertStringNotContainsString('secret', $exception->getMessage());
+        }
+    }
+
+    public function testReconnectThrowsAndClosesWhenSelectFails()
+    {
+        $redis = Mockery::mock(Redis::class);
+        $redis->shouldReceive('auth')->once()->with('secret')->andReturnTrue();
+        $redis->shouldReceive('select')->once()->with(2)->andReturnFalse();
+        $redis->shouldReceive('getLastError')->once()->andReturn('ERR DB index is out of range');
+        $redis->shouldReceive('close')->once()->andReturnTrue();
+
+        $container = Mockery::mock(ContainerInterface::class);
+        $container->shouldReceive('has')->with(StdoutLoggerInterface::class)->andReturnFalse();
+        $container->shouldReceive('has')->with(EventDispatcherInterface::class)->andReturnFalse();
+
+        try {
+            $this->makeMockedRedisConnection($container, Mockery::mock(Pool::class), [
+                'host' => '127.0.0.1',
+                'port' => 6379,
+                'auth' => 'secret',
+                'db' => 2,
+            ], $redis);
+            $this->fail('Expected ConnectionException when Redis select fails.');
+        } catch (ConnectionException $exception) {
+            $this->assertSame('Redis select database 2 failed: ERR DB index is out of range', $exception->getMessage());
+        }
+    }
+
+    public function testReconnectClosesConnectionWhenAuthThrows()
+    {
+        $redis = Mockery::mock(Redis::class);
+        $redis->shouldReceive('auth')->once()->with('secret')->andThrow(new RuntimeException('socket closed'));
+        $redis->shouldReceive('close')->once()->andReturnTrue();
+
+        $container = Mockery::mock(ContainerInterface::class);
+        $container->shouldReceive('has')->with(StdoutLoggerInterface::class)->andReturnFalse();
+        $container->shouldReceive('has')->with(EventDispatcherInterface::class)->andReturnFalse();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('socket closed');
+
+        $this->makeMockedRedisConnection($container, Mockery::mock(Pool::class), [
+            'host' => '127.0.0.1',
+            'port' => 6379,
+            'auth' => 'secret',
+            'db' => 2,
+        ], $redis);
+    }
+
+    public function testReleaseRestoresNonZeroDefaultDbWhenSelectedZero()
+    {
+        $pool = Mockery::mock(Pool::class);
+        $pool->shouldReceive('getOption')->andReturn(new PoolOption());
+        $pool->shouldReceive('release')->once();
+
+        $container = Mockery::mock(ContainerInterface::class);
+        $container->shouldReceive('has')->with(StdoutLoggerInterface::class)->andReturnFalse();
+        $container->shouldReceive('has')->with(EventDispatcherInterface::class)->andReturnFalse();
+
+        $connection = new RedisConnectionStub($container, $pool, ['db' => 2]);
+
+        $connection->setDatabase(0);
+        $connection->release();
+
+        $this->assertSame(2, $connection->db);
+        $this->assertNull($connection->getDatabase());
+    }
+
+    public function testReleaseInvalidatesConnectionWhenRestoreSelectFails()
+    {
+        $pool = Mockery::mock(Pool::class);
+        $pool->shouldReceive('getOption')->andReturn(new PoolOption());
+        $pool->shouldReceive('release')->once();
+
+        $container = Mockery::mock(ContainerInterface::class);
+        $container->shouldReceive('has')->with(StdoutLoggerInterface::class)->andReturnFalse();
+        $container->shouldReceive('has')->with(EventDispatcherInterface::class)->andReturnFalse();
+
+        $connection = new class($container, $pool, ['db' => 2]) extends RedisConnection {
+            public function reconnect(): bool
+            {
+                $this->lastUseTime = microtime(true);
+                return true;
+            }
+
+            public function select($db)
+            {
+                return false;
+            }
+
+            public function getDatabase(): ?int
+            {
+                return $this->database;
+            }
+        };
+
+        $connection->setDatabase(0);
+        $connection->release();
+
+        $this->assertSame(0.0, $connection->getLastUseTime());
+        $this->assertNull($connection->getDatabase());
+    }
+
+    public function testRedisSelectZeroRestoresDefaultDbOnRelease()
+    {
+        $pool = $this->getRedisPool(['db' => 2]);
+        $container = ApplicationContext::getContainer();
+        $container->shouldReceive('make')->once()->with(RedisPool::class, ['name' => 'default'])->andReturn($pool);
+
+        $redis = new HyperfRedis(new PoolFactory($container));
+        try {
+            $redis->select(0);
+
+            $connection = Context::get('redis.connection.default');
+            $this->assertInstanceOf(RedisConnectionStub::class, $connection);
+            $this->assertSame(0, $connection->getDatabase());
+            $this->assertSame(0, $connection->db);
+
+            $connection->release();
+            $this->assertNull($connection->getDatabase());
+            $this->assertSame(2, $connection->db);
+        } finally {
+            Context::set('redis.connection.default', null);
+        }
+    }
+
+    private function makeMockedRedisConnection(ContainerInterface $container, Pool $pool, array $config, Redis $redis): RedisConnection
+    {
+        return new class($container, $pool, $config, $redis) extends RedisConnection {
+            public function __construct(
+                ContainerInterface $container,
+                Pool $pool,
+                array $config,
+                private readonly Redis $mockRedis,
+            ) {
+                parent::__construct($container, $pool, $config);
+            }
+
+            protected function createRedis(array $config): Redis
+            {
+                return $this->mockRedis;
+            }
+        };
+    }
+
+    private function getDefaultPoolConfig(array $overrides = [])
     {
         return [
             'host' => 'redis',
@@ -192,15 +368,15 @@ class RedisConnectionTest extends TestCase
             'sentinel' => [
                 'enable' => false,
             ],
-        ];
+        ] + $overrides;
     }
 
-    private function getRedisPool()
+    private function getRedisPool(array $overrides = [])
     {
         $container = Mockery::mock(Container::class);
         $container->shouldReceive('get')->with(ConfigInterface::class)->andReturn(new Config([
             'redis' => [
-                'default' => $this->getDefaultPoolConfig(),
+                'default' => $this->getDefaultPoolConfig($overrides),
             ],
         ]));
 
