@@ -293,6 +293,10 @@ class BelongsToMany extends Relation
      */
     public function wherePivot($column, $operator = null, $value = null, $boolean = 'and')
     {
+        if (func_num_args() === 2) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         $this->pivotWheres[] = func_get_args();
 
         return $this->where($this->table . '.' . $column, $operator, $value, $boolean);
@@ -324,6 +328,10 @@ class BelongsToMany extends Relation
      */
     public function orWherePivot($column, $operator = null, $value = null)
     {
+        if (func_num_args() === 2) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->wherePivot($column, $operator, $value, 'or');
     }
 

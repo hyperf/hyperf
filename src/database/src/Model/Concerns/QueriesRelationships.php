@@ -419,6 +419,10 @@ trait QueriesRelationships
      */
     public function whereRelation(Relation|string $relation, array|Closure|Expression|string $column, mixed $operator = null, mixed $value = null): Builder|static
     {
+        if (func_num_args() === 3) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->whereHas($relation, function ($query) use ($column, $operator, $value) {
             if ($column instanceof Closure) {
                 $column($query);
@@ -436,6 +440,10 @@ trait QueriesRelationships
      */
     public function orWhereRelation(Relation|string $relation, array|Closure|Expression|string $column, mixed $operator = null, mixed $value = null): Builder|static
     {
+        if (func_num_args() === 3) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->orWhereHas($relation, function ($query) use ($column, $operator, $value) {
             if ($column instanceof Closure) {
                 $column($query);
@@ -453,6 +461,10 @@ trait QueriesRelationships
      */
     public function whereMorphRelation(MorphTo|string $relation, array|string $types, array|Closure|Expression|string $column, mixed $operator = null, mixed $value = null): Builder|static
     {
+        if (func_num_args() === 4) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->whereHasMorph($relation, $types, function ($query) use ($column, $operator, $value) {
             $query->where($column, $operator, $value);
         });
@@ -466,6 +478,10 @@ trait QueriesRelationships
      */
     public function orWhereMorphRelation(MorphTo|string $relation, array|string $types, array|Closure|Expression|string $column, mixed $operator = null, mixed $value = null): Builder|static
     {
+        if (func_num_args() === 4) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->orWhereHasMorph($relation, $types, function ($query) use ($column, $operator, $value) {
             $query->where($column, $operator, $value);
         });
