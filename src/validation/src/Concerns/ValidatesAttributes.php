@@ -535,13 +535,25 @@ trait ValidatesAttributes
      */
     public function validateDistinct(string $attribute, $value, array $parameters): bool
     {
-        $data = Arr::except($this->getDistinctValues($attribute), $attribute);
+        $ignoreCase = in_array('ignore_case', $parameters);
 
-        if (in_array('ignore_case', $parameters)) {
-            return empty(preg_grep('/^' . preg_quote((string) $value, '/') . '$/iu', $data));
+        $pattern = $ignoreCase ? '/^' . preg_quote((string) $value, '/') . '$/iu' : null;
+
+        foreach ($this->getDistinctValueCandidates($attribute, $value, $ignoreCase) as $key => $other) {
+            if ((string) $key === (string) $attribute) {
+                continue;
+            }
+
+            $equal = $ignoreCase
+                ? preg_match($pattern, (string) $other) === 1
+                : $other == $value;
+
+            if ($equal) {
+                return false;
+            }
         }
 
-        return ! in_array($value, array_values($data));
+        return true;
     }
 
     /**
@@ -888,13 +900,31 @@ trait ValidatesAttributes
     {
         $this->requireParameterCount(1, $parameters, 'in_array');
 
-        $explicitPath = ValidationData::getLeadingExplicitAttributePath($parameters[0]);
+        $otherValues = $this->getInArrayValues($parameters[0]);
 
-        $attributeData = ValidationData::extractDataFromPath($explicitPath, $this->data);
+        if (! property_exists($this, 'inArrayGroups')) {
+            return in_array($value, $otherValues);
+        }
 
-        $otherValues = Arr::where(Arr::dot($attributeData), fn ($value, $key) => Str::is($parameters[0], $key));
+        $groups = &$this->inArrayGroups[$parameters[0]];
 
-        return in_array($value, $otherValues);
+        $groups ??= $this->groupDistinctValues($otherValues, false);
+
+        [, $groupsToCompare] = $this->getLooseDistinctValueGroups($value);
+
+        foreach ($groupsToCompare as $group) {
+            if (str_starts_with($group, 'equal-to:')) {
+                $groups[$group] ??= array_slice(array_filter($otherValues, fn ($item) => $item == $value), 0, 2, true);
+            }
+
+            foreach ($groups[$group] ?? [] as $candidate) {
+                if ($candidate == $value) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1808,6 +1838,205 @@ trait ValidatesAttributes
         $precision = 1 / max($width, $height);
 
         return abs($numerator / $denominator - $width / $height) > $precision;
+    }
+
+    /**
+     * Get the values to compare for the "in_array" rule.
+     */
+    protected function getInArrayValues(string $pattern): array
+    {
+        if (! property_exists($this, 'inArrayValues')) {
+            return $this->extractInArrayValues($pattern);
+        }
+
+        if (! array_key_exists($pattern, $this->inArrayValues)) {
+            $this->inArrayValues[$pattern] = $this->extractInArrayValues($pattern);
+        }
+
+        return $this->inArrayValues[$pattern];
+    }
+
+    /**
+     * Extract the values to compare for the "in_array" rule.
+     */
+    protected function extractInArrayValues(string $pattern): array
+    {
+        $explicitPath = ValidationData::getLeadingExplicitAttributePath($pattern);
+
+        $attributeData = ValidationData::extractDataFromPath($explicitPath, $this->data);
+
+        return Arr::where(Arr::dot($attributeData), fn ($value, $key) => Str::is($pattern, $key));
+    }
+
+    /**
+     * Get the distinct values that may be equal to the given value.
+     */
+    protected function getDistinctValueCandidates(string $attribute, mixed $value, bool $ignoreCase): iterable
+    {
+        $values = $this->getDistinctValues($attribute);
+
+        if (! property_exists($this, 'distinctValueGroups')) {
+            yield from $values;
+
+            return;
+        }
+
+        $mode = $ignoreCase ? 'ignore_case' : 'loose';
+
+        $groups = &$this->distinctValueGroups[$this->getPrimaryAttribute($attribute)][$mode];
+
+        $groups ??= $this->groupDistinctValues($values, $ignoreCase);
+
+        [, $groupsToCompare] = $this->getDistinctValueGroups($value, $ignoreCase);
+
+        foreach ($groupsToCompare as $group) {
+            if (str_starts_with($group, 'equal-to:')) {
+                $groups[$group] ??= array_slice(array_filter($values, fn ($item) => $item == $value), 0, 2, true);
+            }
+
+            yield from $groups[$group] ?? [];
+        }
+    }
+
+    /**
+     * Group the given distinct values by the groups they belong to.
+     */
+    protected function groupDistinctValues(array $values, bool $ignoreCase): array
+    {
+        $groups = $counts = [];
+
+        foreach ($values as $key => $value) {
+            [$valueGroups] = $this->getDistinctValueGroups($value, $ignoreCase);
+
+            foreach ($valueGroups as $group => $identifier) {
+                $counts[$group][$identifier] ??= 0;
+
+                if (++$counts[$group][$identifier] <= 2) {
+                    $groups[$group][$key] = $value;
+                }
+            }
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Get the distinct value groups for the given value.
+     *
+     * @return array{array<string, mixed>, string[]}
+     */
+    protected function getDistinctValueGroups(mixed $value, bool $ignoreCase): array
+    {
+        return $ignoreCase
+            ? $this->getCaseInsensitiveDistinctValueGroups($value)
+            : $this->getLooseDistinctValueGroups($value);
+    }
+
+    /**
+     * Get the distinct value groups for a case-insensitive comparison.
+     *
+     * @return array{array<string, mixed>, string[]}
+     */
+    protected function getCaseInsensitiveDistinctValueGroups(mixed $value): array
+    {
+        if (! is_null($value) && ! is_scalar($value)) {
+            return [['any' => $this->getDistinctValueIdentity($value)], []];
+        }
+
+        if (! mb_check_encoding($value = (string) $value, 'UTF-8')) {
+            return [[], []];
+        }
+
+        $group = 'folded:' . mb_convert_case($value, MB_CASE_FOLD_SIMPLE, 'UTF-8');
+
+        return [[$group => $value], [$group, $group . "\n", 'any']];
+    }
+
+    /**
+     * Get the distinct value groups for a loose comparison.
+     *
+     * @return array{array<string, mixed>, string[]}
+     */
+    protected function getLooseDistinctValueGroups(mixed $value): array
+    {
+        if (is_string($value) && ! is_numeric($value)) {
+            return [["string:{$value}" => ''], ["string:{$value}", 'any']];
+        }
+
+        if (! is_int($value) && ! is_string($value) && ! (is_float($value) && is_finite($value))) {
+            $identity = $this->getDistinctValueIdentity($value);
+
+            return [['any' => $identity], ["equal-to:{$identity}"]];
+        }
+
+        $float = (float) $value ?: 0.0;
+
+        if (abs($float) >= 2 ** 53) {
+            return $this->getLargeNumberDistinctValueGroups($value, $float);
+        }
+
+        $group = 'number:' . $this->getDistinctFloatKey($float);
+
+        return [[$group => ''], [$group, 'any']];
+    }
+
+    /**
+     * Get the distinct value groups for a number too large to be exact as a float.
+     *
+     * @return array{array<string, mixed>, string[]}
+     */
+    protected function getLargeNumberDistinctValueGroups(int|float|string $value, float $float): array
+    {
+        $float = $this->getDistinctFloatKey($float);
+
+        $number = is_string($value) ? $value + 0 : $value;
+
+        $type = match (true) {
+            is_int($value) => 'int',
+            is_float($value) => 'float',
+            is_int($number) => 'integer-string',
+            is_infinite($number) || preg_match('/^\s*[+-]?\d+\s*\z/', $value) => 'overflowing-string',
+            default => 'float',
+        };
+
+        $exact = match ($type) {
+            'int', 'integer-string' => ["exact:integer:{$number}"],
+            'overflowing-string' => ["exact:string:{$value}"],
+            'float' => [],
+        };
+
+        $typesComparedAsFloats = match ($type) {
+            'int' => ['float', 'overflowing-string'],
+            'integer-string' => ['float'],
+            'overflowing-string' => ['float', 'int'],
+            'float' => ['float', 'int', 'integer-string', 'overflowing-string'],
+        };
+
+        return [
+            array_fill_keys(["$type:$float", ...$exact], ''),
+            [...$exact, ...array_map(fn ($type) => "$type:$float", $typesComparedAsFloats), 'any'],
+        ];
+    }
+
+    /**
+     * Get a key that is unique to the given float.
+     */
+    protected function getDistinctFloatKey(float $float): string
+    {
+        return is_finite($float) ? sprintf('%.17g', $float ?: 0.0) : (string) $float;
+    }
+
+    /**
+     * Get the identity of the given value for the distinct rule.
+     */
+    protected function getDistinctValueIdentity(mixed $value): string
+    {
+        return match (true) {
+            is_object($value) => 'object:' . spl_object_id($value),
+            is_resource($value) => 'resource:' . get_resource_id($value),
+            is_array($value) => $value === [] ? 'array:empty' : 'array',
+            default => serialize($value),
+        };
     }
 
     /**
