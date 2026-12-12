@@ -203,7 +203,7 @@ class ValidationRuleParser
                 foreach ((array) $rules as $rule) {
                     $this->implicitAttributes[$attribute][] = $key;
 
-                    $results = $this->mergeRules($results, $key, $rule);
+                    $this->mergeRulesForAttributeInto($results, $key, $rule);
                 }
             }
         }
@@ -218,14 +218,22 @@ class ValidationRuleParser
      */
     protected function mergeRulesForAttribute(array $results, string $attribute, mixed $rules): array
     {
+        $this->mergeRulesForAttributeInto($results, $attribute, $rules);
+
+        return $results;
+    }
+
+    /**
+     * Merge additional rules into a given attribute by reference.
+     */
+    private function mergeRulesForAttributeInto(array &$results, string $attribute, mixed $rules): void
+    {
         $merge = head($this->explodeRules([$rules]));
 
         $results[$attribute] = array_merge(
             isset($results[$attribute]) ? $this->explodeExplicitRule($results[$attribute]) : [],
             $merge
         );
-
-        return $results;
     }
 
     /**
