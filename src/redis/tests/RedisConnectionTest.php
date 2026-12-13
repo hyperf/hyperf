@@ -37,6 +37,8 @@ use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
 use Psr\EventDispatcher\EventDispatcherInterface;
 use Redis;
+use RedisCluster;
+use RedisException;
 use RuntimeException;
 
 /**
@@ -290,6 +292,74 @@ class RedisConnectionTest extends TestCase
         $connection->release();
 
         $this->assertSame(0.0, $connection->getLastUseTime());
+        $this->assertNull($connection->getDatabase());
+    }
+
+    public function testReleaseReturnsConnectionWhenRestoreSelectThrows()
+    {
+        $pool = Mockery::mock(Pool::class);
+        $pool->shouldReceive('getOption')->andReturn(new PoolOption());
+        $pool->shouldReceive('release')->once();
+
+        $container = Mockery::mock(ContainerInterface::class);
+        $container->shouldReceive('has')->with(StdoutLoggerInterface::class)->andReturnFalse();
+        $container->shouldReceive('has')->with(EventDispatcherInterface::class)->andReturnFalse();
+
+        $connection = new class($container, $pool, ['db' => 2]) extends RedisConnection {
+            public function reconnect(): bool
+            {
+                $this->lastUseTime = microtime(true);
+                return true;
+            }
+
+            public function select($db)
+            {
+                throw new RedisException('Connection lost');
+            }
+
+            public function getDatabase(): ?int
+            {
+                return $this->database;
+            }
+        };
+
+        $connection->setDatabase(0);
+        $connection->release();
+
+        $this->assertSame(0.0, $connection->getLastUseTime());
+        $this->assertNull($connection->getDatabase());
+    }
+
+    public function testReconnectSkipsSelectForCluster()
+    {
+        $redis = Mockery::mock(RedisCluster::class);
+        $redis->shouldNotReceive('select');
+
+        $container = Mockery::mock(ContainerInterface::class);
+        $container->shouldReceive('has')->with(StdoutLoggerInterface::class)->andReturnFalse();
+        $container->shouldReceive('has')->with(EventDispatcherInterface::class)->andReturnFalse();
+
+        $connection = new class($container, Mockery::mock(Pool::class), ['host' => '127.0.0.1', 'port' => 6379, 'db' => 2, 'cluster' => ['enable' => true, 'seeds' => ['127.0.0.1:6379']]], $redis) extends RedisConnection {
+            public function __construct(
+                ContainerInterface $container,
+                Pool $pool,
+                array $config,
+                private readonly RedisCluster $mockRedis,
+            ) {
+                parent::__construct($container, $pool, $config);
+            }
+
+            public function getDatabase(): ?int
+            {
+                return $this->database;
+            }
+
+            protected function createRedisCluster(): RedisCluster
+            {
+                return $this->mockRedis;
+            }
+        };
+
         $this->assertNull($connection->getDatabase());
     }
 

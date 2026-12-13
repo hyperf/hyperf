@@ -63,8 +63,11 @@ class Redis
                 )
             );
 
-            if ($name === 'select' && ! isset($exception) && array_key_exists(0, $arguments) && ($result ?? null) !== false) {
-                $connection->setDatabase((int) $arguments[0]);
+            if ($name === 'select' && ! isset($exception) && ($result ?? null) !== false) {
+                $database = $arguments[0] ?? $arguments['db'] ?? null;
+                if ($database !== null) {
+                    $connection->setDatabase((int) $database);
+                }
             }
 
             // Release connection.
