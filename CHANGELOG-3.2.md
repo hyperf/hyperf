@@ -1,4 +1,44 @@
-# v3.2.7 - TBD
+# v3.2.9 - TBD
+
+## Fixed
+
+- [#7862](https://github.com/hyperf/hyperf/pull/7862) Fixed bug that gRPC clients with different `client_count` in the same coroutine share the selected connection index, which caused `Undefined array key` and `Call to a member function isRunning() on null` errors, by keeping the selection per client instance.
+- [#7863](https://github.com/hyperf/hyperf/pull/7863) Fixed operator confusion in database query helpers and quadratic validation paths.
+
+# v3.2.8 - 2026-12-10
+
+## Added
+
+- [#7818](https://github.com/hyperf/hyperf/pull/7818) Added `yaml_dir` config for `hyperf/swagger`, which generates a `<server>.yaml` document for each server when configured.
+
+## Optimized
+
+- [#7818](https://github.com/hyperf/hyperf/pull/7818) Supported PHP 8.5 by upgrading `zircote/swagger-php` to `^4.6 || ^6.0` (6.x is used by default, as 4.x does not support PHP 8.5), and added a compatibility test matrix for PHP 8.2, 8.4 and 8.5. Note that `Property`, `QueryParameter` and `RequestBody` now forward their arguments by name, so vendor extensions (`x`) and attachables stay correct across swagger-php versions.
+
+## Fixed
+
+- [#7800](https://github.com/hyperf/hyperf/pull/7800) Fixed bug that `Hyperf\WebSocketServer\Sender::push()` and `disconnect()` always returned `true` even when the frame was not sent in async server mode. `Sender::__call()` now returns `false` when the connection is not active in `SWOOLE_PROCESS` mode; in `SWOOLE_BASE` mode it still falls back to a pipe message and returns `true`, because the fd may be owned by another worker. Test coverage for both modes was added in [#7801](https://github.com/hyperf/hyperf/pull/7801).
+- [#7818](https://github.com/hyperf/hyperf/pull/7818) Fixed the PHPStan error `function.resultUnused` reported by PHPStan 2.0 for `Hyperf\ViewEngine\Concern\ManagesComponents::endSlot()`, by removing an unused `last()` call that had no effect.
+- [#7858](https://github.com/hyperf/hyperf/pull/7858) Fixed an unauthenticated path traversal vulnerability in the Swagger server, which was introduced in [#5404](https://github.com/hyperf/hyperf/pull/5404) and first released in v3.0.7, by resolving the requested metadata path with `realpath()` and only serving regular files located inside the configured `json_dir`. Note that the Swagger server now binds to `127.0.0.1` by default via `swagger.host`, and it is disabled by default in the published config.
+
+# v3.2.7 - 2026-12-04
+
+## Fixed
+
+- [#7832](https://github.com/hyperf/hyperf/pull/7832) Fixed `insertGetId` failing with `TypeError` for the ODBC connection of `database-sqlserver`.
+- [#7834](https://github.com/hyperf/hyperf/pull/7834) Fixed bug that the `ascii` validation rule treats arrays as valid and crashes on objects, by rejecting non-string and non-numeric values defensively. Note that `null`, boolean values, arrays and objects (including `Stringable` instances) now fail the rule, instead of being accepted or throwing a `TypeError`.
+- [#7837](https://github.com/hyperf/hyperf/pull/7837) Fixed bug that `Model::toArray()` triggers a PHP 8.5 deprecation warning when `UPDATED_AT` is set to `null`, by filtering null timestamp columns in `Model::getDates()`.
+- [#7840](https://github.com/hyperf/hyperf/pull/7840) Fixed bug that `SwowServer` cannot start an HTTP server when using Swow 2.x, because the HTTP server no longer extends `Swow\Socket`.
+- [#7847](https://github.com/hyperf/hyperf/pull/7847) Fixed SQLite schema commands validation which never worked due to a non-existent connection class, by comparing the connection driver name instead. Note that `dropForeign()` and multiple `dropColumn`/`renameColumn` calls in a single modification now throw a `BadMethodCallException` on SQLite instead of silently succeeding without effect.
+
+## Added
+
+- [#7806](https://github.com/hyperf/hyperf/pull/7806) Added support for repeatable `CacheEvict` annotations, so a method can evict multiple cache rules in declaration order. Note that the value stored in `AnnotationCollector` is now always a `MultipleAnnotation`, even when only one `CacheEvict` is declared.
+- [#7843](https://github.com/hyperf/hyperf/pull/7843) Added the `cloud_name` option to the factories of `nacos` and `config-nacos`, which is used to enable aliyun mse signature for grpc clients.
+
+## Optimized
+
+- [#7848](https://github.com/hyperf/hyperf/pull/7848) Added return types to `Hyperf\Serializer\Serializer::normalize()` and `denormalize()` to align with the Symfony serializer interfaces. Note that subclasses overriding these methods must now declare compatible return types, and empty countable traversables other than `ArrayObject` are normalized to `[]` instead of being returned as-is.
 
 # v3.2.6 - 2026-11-14
 
