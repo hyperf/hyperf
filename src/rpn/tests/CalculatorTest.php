@@ -92,6 +92,24 @@ class CalculatorTest extends AbstractTestCase
         $this->assertSame('12 -10 4.4 * - 1 +', $got);
 
         $got = $calculator->toRPNExpression('1 + 2 + 3 * 4 * -5 - 6');
-        $this->assertSame('1 2 + 3 4 -5 * * + 6 -', $got);
+        $this->assertSame('1 2 + 3 4 * -5 * + 6 -', $got);
+        $this->assertSame('-63', $calculator->calculate($got));
+    }
+
+    public function testToRPNExpressionWithLeftAssociativeMultiplyAndDivide()
+    {
+        $calculator = new Calculator();
+
+        $got = $calculator->toRPNExpression('8 / 4 / 2');
+        $this->assertSame('8 4 / 2 /', $got);
+        $this->assertSame('1', $calculator->calculate($got));
+
+        $got = $calculator->toRPNExpression('8 / 2 * 4');
+        $this->assertSame('8 2 / 4 *', $got);
+        $this->assertSame('16', $calculator->calculate($got));
+
+        $got = $calculator->toRPNExpression('3 * 1 / 2');
+        $this->assertSame('3 1 * 2 /', $got);
+        $this->assertSame('1', $calculator->calculate($got));
     }
 }
