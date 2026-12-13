@@ -1,5 +1,9 @@
 # v3.2.9 - TBD
 
+## Added
+
+- [#7849](https://github.com/hyperf/hyperf/pull/7849) Added support for streaming large file request bodies in `hyperf/guzzle`: file-backed PSR-7 bodies of at least 1 MB are passed to `Swoole\Coroutine\Http\Client::setData()` with an explicit length by `CoroutineHandler` and `PoolHandler`, instead of being loaded into memory. Streaming requires Swoole 6.3 or later; Swoole < 6.3 and the Swow engine fall back to sending the body as a string.
+
 ## Fixed
 
 - [#7862](https://github.com/hyperf/hyperf/pull/7862) Fixed bug that gRPC clients with different `client_count` in the same coroutine share the selected connection index, which caused `Undefined array key` and `Call to a member function isRunning() on null` errors, by keeping the selection per client instance.
