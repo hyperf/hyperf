@@ -73,6 +73,7 @@ class ExecutorTest extends TestCase
     public function testExecuteCommand()
     {
         $chan = new Channel(1);
+        $done = new Channel(1);
         $command = new class($chan) extends Command {
             private $chan;
 
@@ -101,10 +102,14 @@ class ExecutorTest extends TestCase
         $crontab->shouldReceive('getCallback')->andReturn([
             'command' => 'demo',
         ]);
+        $crontab->shouldReceive('complete')->andReturnUsing(function () use ($done) {
+            $done->push(true);
+        });
         (new Executor($container))->execute(
             $crontab
         );
         $this->assertEquals('ok', $chan->pop());
+        $this->assertTrue($done->pop(1));
     }
 
     public function testExecuteCommandDisableEventDispatcher()
@@ -121,6 +126,7 @@ class ExecutorTest extends TestCase
         $container = $this->getContainer();
 
         $chan = new Channel(1);
+        $done = new Channel(1);
         $crontab = Mockery::mock(Crontab::class);
         $crontab->shouldReceive('getExecuteTime')->andReturn(Carbon::now());
         $crontab->shouldReceive('getType')->andReturn('closure');
@@ -129,10 +135,14 @@ class ExecutorTest extends TestCase
         $crontab->shouldReceive('getCallback')->andReturn(function () use ($chan) {
             $chan->push('closure');
         });
+        $crontab->shouldReceive('complete')->andReturnUsing(function () use ($done) {
+            $done->push(true);
+        });
         (new Executor($container))->execute(
             $crontab
         );
         $this->assertEquals('closure', $chan->pop());
+        $this->assertTrue($done->pop(1));
     }
 
     public function testExecuteDelayIsSignedSubSecond()
