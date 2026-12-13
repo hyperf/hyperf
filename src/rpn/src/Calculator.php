@@ -118,6 +118,11 @@ class Calculator
                     $numStack->push($operaStack->pop());
                 }
             }
+            if (in_array($match, ['*', '/'])) {
+                while (! $operaStack->isEmpty() && in_array($operaStack->top(), ['*', '/'])) {
+                    $numStack->push($operaStack->pop());
+                }
+            }
             $operaStack->push($match);
         }
         while (! $operaStack->isEmpty()) {
