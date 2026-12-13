@@ -24,6 +24,7 @@ use GuzzleHttp\Psr7\Uri;
 use GuzzleHttp\Psr7\Utils;
 use GuzzleHttp\RequestOptions;
 use GuzzleHttp\TransferStats;
+use Hyperf\Engine\Constant;
 use Hyperf\Engine\Exception\HttpClientException;
 use Hyperf\Engine\Http\Client;
 use Hyperf\Engine\Http\RawResponse;
@@ -31,7 +32,6 @@ use InvalidArgumentException;
 use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\StreamInterface;
 use Psr\Http\Message\UriInterface;
-use ReflectionMethod;
 use Throwable;
 
 /**
@@ -171,23 +171,17 @@ class CoroutineHandler
     }
 
     /**
-     * Whether the installed Swoole version supports streaming raw request bodies.
+     * Whether the installed engine supports streaming raw request bodies.
+     *
+     * Client::setData() accepts a stream resource with an explicit length since Swoole 6.3,
+     * and the Swow engine does not implement setData() at all.
      */
     protected function supportsStreamBody(): bool
     {
-        static $supported;
-
-        if ($supported === null) {
-            $supported = false;
-            try {
-                // Swoole < 6.3 (and the Swow engine) only accept a single argument.
-                $supported = method_exists(Client::class, 'setData')
-                    && (new ReflectionMethod(Client::class, 'setData'))->getNumberOfParameters() >= 2;
-            } catch (Throwable) {
-            }
-        }
-
-        return $supported;
+        return match (Constant::ENGINE) {
+            'Swoole' => version_compare(SWOOLE_VERSION, '6.3.0', '>='),
+            default => false,
+        };
     }
 
     /**
