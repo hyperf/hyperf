@@ -618,7 +618,10 @@ class ModelBuilderTest extends TestCase
         $this->expectException(RelationNotFoundException::class);
 
         $builder = $this->getBuilder();
-        $builder->setModel($this->getMockModel());
+        $model = $this->getMockModel();
+        $model->shouldReceive('newInstance')->andReturnSelf();
+        $model->shouldReceive('invalid')->andThrow(new BadMethodCallException('Call to undefined relationship [invalid].'));
+        $builder->setModel($model);
 
         $builder->getRelation('invalid');
     }

@@ -1821,6 +1821,10 @@ class Builder
      */
     public function orWhereAll(array $columns, mixed $operator = null, mixed $value = null): static
     {
+        if (func_num_args() === 2) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->whereAll($columns, $operator, $value, 'or');
     }
 
@@ -1853,6 +1857,10 @@ class Builder
      */
     public function orWhereAny(array $columns, mixed $operator = null, mixed $value = null): static
     {
+        if (func_num_args() === 2) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->whereAny($columns, $operator, $value, 'or');
     }
 
@@ -1862,6 +1870,10 @@ class Builder
      */
     public function whereNone(array $columns, mixed $operator = null, mixed $value = null, string $boolean = 'and'): static
     {
+        if (func_num_args() === 2) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->whereAny($columns, $operator, $value, $boolean . ' not');
     }
 
@@ -1871,6 +1883,10 @@ class Builder
      */
     public function orWhereNone(array $columns, mixed $operator = null, mixed $value = null): static
     {
+        if (func_num_args() === 2) {
+            [$value, $operator] = [$operator, '='];
+        }
+
         return $this->whereNone($columns, $operator, $value, 'or');
     }
 
