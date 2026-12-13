@@ -10,9 +10,11 @@ declare(strict_types=1);
  * @license  https://github.com/hyperf/hyperf/blob/master/LICENSE
  */
 return [
-    'enable' => true,
+    'enable' => false,
+    'host' => '127.0.0.1',
     'port' => 9500,
     'json_dir' => BASE_PATH . '/storage/swagger',
+    'yaml_dir' => null,
     'html' => null,
     'url' => '/swagger',
     'auto_generate' => true,

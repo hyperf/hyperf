@@ -292,6 +292,28 @@ class UserBookService
 }
 ```
 
+CacheEvict can be declared multiple times on the same method, and the rules are executed in declaration order.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use Hyperf\Cache\Annotation\CacheEvict;
+
+class UserBookService
+{
+    #[CacheEvict(prefix: "userBook", value: "_#{id}")]
+    #[CacheEvict(prefix: "userBookList")]
+    public function updateUserBook(int $id)
+    {
+        return true;
+    }
+}
+```
+
 ## Cache driver
 
 ### Redis driver

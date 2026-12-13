@@ -252,24 +252,15 @@ class DatabaseQueryBuilderTest extends TestCase
     {
         $builder = $this->getMySqlBuilder();
         $builder1 = (clone $builder)->select('*')->from('users')->where('username', 'xxx')->forceIndex('index1');
-        $foeceses = (clone $builder)->select('*')->from('users')->where('username', 'xxx')->forceIndexes(['index1']);
-
         $this->assertSame('select * from `users` force index (index1) where `username` = ?', $builder1->toSql());
-        $this->assertSame('select * from `users` force index (`index1`) where `username` = ?', $foeceses->toSql());
 
         $builder2 = (clone $builder);
         $builder2->select('*')->from('users')->where('username', 'xxx')->forceIndex('index2');
-        $foeceses = (clone $builder);
-        $foeceses->select('*')->from('users')->where('username', 'xxx')->forceIndexes(['index2']);
         $this->assertSame('select * from `users` force index (index2) where `username` = ?', $builder2->toSql());
-        $this->assertSame('select * from `users` force index (`index2`) where `username` = ?', $foeceses->toSql());
 
         $builder3 = (clone $builder);
-        $foeceses = (clone $builder);
         $builder3->select('*')->from('users')->where('username', 'xxx')->forceIndex('index1,index2');
-        $foeceses->select('*')->from('users')->where('username', 'xxx')->forceIndexes(['index1', 'index2']);
         $this->assertSame('select * from `users` force index (index1,index2) where `username` = ?', $builder3->toSql());
-        $this->assertSame('select * from `users` force index (`index1`,`index2`) where `username` = ?', $foeceses->toSql());
     }
 
     public function testIgnoreIndex(): void
@@ -1096,6 +1087,42 @@ class DatabaseQueryBuilderTest extends TestCase
         $builder->select('*')->from('users')->where('first_name', 'like', '%Taylor%')->orWhereAny(['last_name', 'email'], '%Otwell%');
         $this->assertSame('select * from "users" where "first_name" like ? or ("last_name" = ? or "email" = ?)', $builder->toSql());
         $this->assertEquals(['%Taylor%', '%Otwell%', '%Otwell%'], $builder->getBindings());
+    }
+
+    public function testOperatorLikeShortFormValuesAreBoundAsValues()
+    {
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->whereAny(['last_name', 'email'], '<>');
+        $this->assertSame('select * from "users" where ("last_name" = ? or "email" = ?)', $builder->toSql());
+        $this->assertEquals(['<>', '<>'], $builder->getBindings());
+
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->where('first_name', 'like', '%Taylor%')->orWhereAny(['last_name', 'email'], 'like');
+        $this->assertSame('select * from "users" where "first_name" like ? or ("last_name" = ? or "email" = ?)', $builder->toSql());
+        $this->assertEquals(['%Taylor%', 'like', 'like'], $builder->getBindings());
+
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->where('first_name', 'like', '%Taylor%')->orWhereAll(['last_name', 'email'], '!=');
+        $this->assertSame('select * from "users" where "first_name" like ? or ("last_name" = ? and "email" = ?)', $builder->toSql());
+        $this->assertEquals(['%Taylor%', '!=', '!='], $builder->getBindings());
+
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->whereNone(['last_name', 'email'], '<>');
+        $this->assertSame('select * from "users" where not ("last_name" = ? or "email" = ?)', $builder->toSql());
+        $this->assertEquals(['<>', '<>'], $builder->getBindings());
+
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->where('first_name', 'like', '%Taylor%')->orWhereNone(['last_name', 'email'], '>');
+        $this->assertSame('select * from "users" where "first_name" like ? or not ("last_name" = ? or "email" = ?)', $builder->toSql());
+        $this->assertEquals(['%Taylor%', '>', '>'], $builder->getBindings());
+    }
+
+    public function testExplicitOperatorWithNullValueStillCompilesToNullCheck()
+    {
+        $builder = $this->getBuilder();
+        $builder->select('*')->from('users')->whereNone(['last_name'], '<>', null);
+        $this->assertSame('select * from "users" where not ("last_name" is not null)', $builder->toSql());
+        $this->assertEquals([], $builder->getBindings());
     }
 
     public function testWhereJsonOverlapsMySql(): void

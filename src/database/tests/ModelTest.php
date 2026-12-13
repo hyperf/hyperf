@@ -178,6 +178,36 @@ class ModelTest extends TestCase
         $this->assertFalse($model->isClean(['foo', 'bar']));
     }
 
+    public function testWasChangedAttributes()
+    {
+        $model = new ModelStub(['foo' => '1', 'bar' => 2, 'baz' => 3]);
+        $model->syncOriginal();
+        $model->foo = 1;
+        $model->bar = 20;
+        $model->baz = 30;
+
+        // Changes have not been synced yet, so no attribute was changed.
+        $this->assertFalse($model->wasChanged());
+        $this->assertFalse($model->wasChanged('bar'));
+
+        $model->syncChanges();
+
+        $this->assertTrue($model->wasChanged());
+        $this->assertFalse($model->wasChanged('foo'));
+        $this->assertTrue($model->wasChanged('bar'));
+        $this->assertTrue($model->wasChanged('foo', 'bar'));
+        $this->assertTrue($model->wasChanged(['foo', 'bar']));
+
+        // All attributes are equivalent to their original values.
+        $model->syncOriginal();
+        $model->syncChanges();
+
+        $this->assertFalse($model->wasChanged());
+        $this->assertFalse($model->wasChanged('bar'));
+        $this->assertFalse($model->wasChanged('foo', 'bar'));
+        $this->assertFalse($model->wasChanged(['foo', 'bar']));
+    }
+
     public function testCalculatedAttributes()
     {
         $model = new ModelStub();
@@ -581,6 +611,27 @@ class ModelTest extends TestCase
         $this->assertEquals('2015-04-17 22:59:01', $model->fromDateTime($value));
 
         $this->assertNull($model->fromDateTime(null));
+    }
+
+    public function testToArrayWithNullUpdatedAt(): void
+    {
+        $model = new class extends Model {
+            public const CREATED_AT = 'create_time';
+
+            public const UPDATED_AT = null;
+
+            protected ?string $dateFormat = 'Y-m-d H:i:s';
+        };
+        $model->setRawAttributes([
+            'id' => 1,
+            'create_time' => '2026-11-12 12:00:00',
+        ]);
+
+        $this->assertSame(['create_time'], $model->getDates());
+        $this->assertSame([
+            'id' => 1,
+            'create_time' => '2026-11-12 12:00:00',
+        ], $model->toArray());
     }
 
     public function testInsertProcess()
