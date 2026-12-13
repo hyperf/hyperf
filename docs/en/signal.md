@@ -1,24 +1,24 @@
-# Signal handler
+# Signal Handler
 
-The signal handler will listen to the `Worker` process and the `custom` process and automatically register with the signal manager after it starts.
+The signal handler automatically registers with the signal manager after the `Worker` process and `Custom` process are started.
 
-## Install
+## Installation
 
 ```
 composer require hyperf/signal
 ```
 
-## Publish configuration
+## Publish Configuration
 
-You can publish the default configuration file to your project with the following command:
+You can publish the default configuration file to your project using the following command:
 
 ```bash
 php bin/hyperf.php vendor:publish hyperf/signal
 ```
 
-## Add handler
+## Adding Handlers
 
-Below we listen to the `SIGTERM` signal of the `Worker` process, and print the signal value when the signal is received.
+Below, we listen for the `SIGTERM` signal of the `Worker` process. When the signal is received, we print the signal value.
 
 ```php
 <?php
@@ -45,12 +45,11 @@ class TermSignalHandler implements SignalHandlerInterface
         var_dump($signal);
     }
 }
-
 ```
 
-Because the SIGTERM signal received by the Worker process is captured, it cannot exit normally, so the user can directly `Ctrl + C` to exit, or modify the `config/autoload/signal.php` configuration as follows:
+Since the `SIGTERM` signal received by the Worker process cannot be exited normally after being caught, users can directly `Ctrl + C` to exit, or modify the `config/autoload/signal.php` configuration as follows:
 
-> WorkerStopHandler is not suitable for CoroutineServer, please implement it yourself if necessary
+> WorkerStopHandler is not suitable for CoroutineServer. If needed, please implement it yourself.
 
 ```php
 <?php
@@ -65,11 +64,11 @@ return [
 ];
 ```
 
-After the `WorkerStopHandler` is triggered, it will close the current process after the set [max_wait_time](https://wiki.swoole.com/#/server/setting?id=max_wait_time) configuration time.
+After the `WorkerStopHandler` is triggered, the current process will be closed after the [max_wait_time](https://wiki.swoole.com/#/server/setting?id=max_wait_time) configuration time is exceeded.
 
-## Coroutine style service listener configuration example
+## Configuration Example for Coroutine-style Server Listener
 
-> The above default listeners are all adapted to asynchronous style services. If you need to use them in coroutine style services, you can customize the configuration as follows
+> The default listeners above are adapted to asynchronous-style services. If you need to use them in a coroutine-style service, you can follow the custom configuration below:
 
 ```php
 <?php
@@ -99,7 +98,7 @@ class CoroutineServerStopHandler implements SignalHandlerInterface
 
     public function listen(): array
     {
-        // There is only one Worker process in the coroutine style, so you only need to monitor the WORKER here.
+        // There will only be one Worker process in the coroutine style, so we only need to listen to WORKER here.
         return [
             [self::WORKER, SIGTERM],
             [self::WORKER, SIGINT],
@@ -111,10 +110,9 @@ class CoroutineServerStopHandler implements SignalHandlerInterface
         ProcessManager::setRunning(false);
 
         foreach (ServerManager::list() as [$type, $server]) {
-            // Cyclically close open services
+            // Loop through and shut down started services
             $server->shutdown();
         }
     }
 }
-
 ```
