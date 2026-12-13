@@ -23,49 +23,33 @@ use PHPUnit\Framework\TestCase;
 #[CoversClass(Message::class)]
 class NatsMessageTest extends TestCase
 {
-    public function testDecodedArrayPayloadDoesNotOverrideStringBody(): void
+    public function testSetPayloadDoesNotOverrideBody(): void
     {
-        $connection = new Connection();
+        $message = new Message('hyperf', '{"id":"Hyperf"}', '1', new Connection());
 
-        $message = new Message('hyperf', '{"id":"Hyperf"}', '1', $connection);
-
-        $payload = ['id' => 'Hyperf'];
-
-        $message->setPayload($payload);
+        $message->setPayload(['id' => 'Hyperf']);
 
         self::assertSame('{"id":"Hyperf"}', $message->getBody());
         self::assertSame(['id' => 'Hyperf'], $message->getPayload());
         self::assertTrue($message->hasPayload());
     }
 
-    public function testDecodedStringPayloadCanRemainBackwardCompatible(): void
-    {
-        $connection = new Connection();
-
-        $message = new Message('hyperf', '"Hyperf"', '1', $connection);
-
-        $payload = 'Hyperf';
-
-        $message->setPayload($payload);
-
-        if (is_string($payload)) {
-            $message->setBody($payload);
-        }
-
-        self::assertSame('Hyperf', $message->getBody());
-        self::assertSame('Hyperf', $message->getPayload());
-    }
-
     public function testNullPayloadIsAValidDecodedPayload(): void
     {
-        $connection = new Connection();
-
-        $message = new Message('hyperf', 'null', '1', $connection);
+        $message = new Message('hyperf', 'null', '1', new Connection());
 
         $message->setPayload(null);
 
         self::assertTrue($message->hasPayload());
         self::assertNull($message->getPayload());
         self::assertSame('null', $message->getBody());
+    }
+
+    public function testUndecodedMessageReturnsBodyAsPayload(): void
+    {
+        $message = new Message('hyperf', 'Hyperf', '1', new Connection());
+
+        self::assertFalse($message->hasPayload());
+        self::assertSame('Hyperf', $message->getPayload());
     }
 }
