@@ -44,6 +44,10 @@ abstract class AbstractTestCase extends TestCase
 
     protected function getContainer($options = [])
     {
+        // Release the connections held by the garbage cycles of the previous tests,
+        // otherwise the whole test suite may exhaust the MySQL max connections.
+        gc_collect_cycles();
+
         $container = Mockery::mock(Container::class);
         ApplicationContext::setContainer($container);
 

@@ -46,6 +46,8 @@ class WhereHasTest extends TestCase
 
     protected function tearDown(): void
     {
+        Schema::dropIfExists('role_user');
+        Schema::dropIfExists('roles');
         Schema::dropIfExists('comments');
         Schema::dropIfExists('texts');
         Schema::dropIfExists('posts');
@@ -79,10 +81,24 @@ class WhereHasTest extends TestCase
             $table->integer('commentable_id');
         });
 
+        Schema::create('roles', function (Blueprint $table) {
+            $table->increments('id');
+            $table->string('name');
+        });
+
+        Schema::create('role_user', function (Blueprint $table) {
+            $table->unsignedInteger('user_id');
+            $table->unsignedInteger('role_id');
+            $table->string('status');
+        });
+
         $user = User::create();
         $post = tap((new Post(['public' => true]))->user()->associate($user))->save();
         (new Comment())->commentable()->associate($post)->save();
         (new Text(['content' => 'test']))->post()->associate($post)->save();
+
+        $user->roles()->attach(Role::create(['name' => 'admin'])->id, ['status' => 'active']);
+        $user->roles()->attach(Role::create(['name' => 'viewer'])->id, ['status' => 'revoked']);
 
         $user = User::create();
         $post = tap((new Post(['public' => false]))->user()->associate($user))->save();
@@ -132,6 +148,42 @@ class WhereHasTest extends TestCase
             ->get();
 
         $this->assertEquals([1, 2], $comments->pluck('id')->all());
+    }
+
+    public function testWhereRelationShortFormTreatsOperatorAsValue()
+    {
+        $this->assertSame(0, User::whereRelation('posts.texts', 'content', '<>')->count());
+        $this->assertSame(1, User::whereRelation('posts.texts', 'content', '<>', 'test')->count());
+    }
+
+    public function testOrWhereRelationShortFormTreatsOperatorAsValue()
+    {
+        $count = User::whereRelation('posts.texts', 'content', 'test')
+            ->orWhereRelation('posts.texts', 'content', '<>')
+            ->count();
+
+        $this->assertSame(1, $count);
+    }
+
+    public function testWhereMorphRelationShortFormTreatsOperatorAsValue()
+    {
+        $this->assertSame(0, Comment::whereMorphRelation('commentable', '*', 'commentable_type', '<>')->count());
+        $this->assertSame(2, Comment::whereMorphRelation('commentable', '*', 'commentable_type', '<>', 'not-a-type')->count());
+    }
+
+    public function testWherePivotShortFormTreatsOperatorAsValue()
+    {
+        $user = User::find(1);
+
+        $this->assertSame(0, $user->roles()->wherePivot('status', '<>')->count());
+        $this->assertSame(1, $user->roles()->wherePivot('status', '<>', 'active')->count());
+    }
+
+    public function testOrWherePivotShortFormTreatsOperatorAsValue()
+    {
+        $user = User::find(1);
+
+        $this->assertSame(1, $user->roles()->wherePivot('status', 'active')->orWherePivot('status', '<>')->count());
     }
 
     /**
@@ -263,4 +315,18 @@ class User extends Model
     {
         return $this->hasMany(Post::class);
     }
+
+    public function roles()
+    {
+        return $this->belongsToMany(Role::class, 'role_user', 'user_id', 'role_id');
+    }
+}
+
+class Role extends Model
+{
+    public bool $timestamps = false;
+
+    protected ?string $table = 'roles';
+
+    protected array $guarded = [];
 }

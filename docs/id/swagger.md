@@ -21,6 +21,7 @@ php bin/hyperf.php vendor:publish hyperf/swagger
 | enable | Apakah akan mengaktifkan generator dokumentasi Swagger |
 | port | Nomor port dari generator dokumentasi Swagger |
 | json_dir | Direktori tempat file JSON yang dihasilkan oleh generator dokumentasi Swagger disimpan |
+| yaml_dir | Direktori tempat file YAML yang dihasilkan oleh generator dokumentasi Swagger disimpan, nonaktif secara default |
 | html | Jalur file tempat file HTML yang dihasilkan oleh generator dokumentasi Swagger disimpan |
 | url | Jalur URL dari dokumentasi Swagger |
 | auto_generate | Apakah akan secara otomatis menghasilkan dokumentasi Swagger |
@@ -178,6 +179,7 @@ return [
     'enable' => true,
     'port' => 9500,
     'json_dir' => BASE_PATH . '/storage/swagger',
+    'yaml_dir' => null,
     'html' => <<<'HTML'
 <!DOCTYPE html>
 <html lang="en">

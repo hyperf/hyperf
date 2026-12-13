@@ -2642,6 +2642,57 @@ class ValidationValidatorTest extends TestCase
         $this->assertEquals('There is a duplication!', $v->messages()->first('foo.1'));
     }
 
+    public function testValidateDistinctComparesLooseScalarValues()
+    {
+        $trans = $this->getIlluminateArrayTranslator();
+
+        $v = new Validator($trans, ['foo' => ['1', 1]], ['foo.*' => 'distinct']);
+        $this->assertFalse($v->passes());
+
+        $v = new Validator($trans, ['foo' => [1, 1.0]], ['foo.*' => 'distinct']);
+        $this->assertFalse($v->passes());
+
+        $v = new Validator($trans, ['foo' => [true, 1]], ['foo.*' => 'distinct']);
+        $this->assertFalse($v->passes());
+
+        $v = new Validator($trans, ['foo' => [null, false]], ['foo.*' => 'distinct']);
+        $this->assertFalse($v->passes());
+
+        $v = new Validator($trans, ['foo' => [9007199254740993, 9007199254740992]], ['foo.*' => 'distinct']);
+        $this->assertTrue($v->passes());
+    }
+
+    public function testValidateDistinctIgnoreCaseComparesScalarValuesAsStrings()
+    {
+        $trans = $this->getIlluminateArrayTranslator();
+
+        $v = new Validator($trans, ['foo' => [1, '1.0']], ['foo.*' => 'distinct:ignore_case']);
+        $this->assertTrue($v->passes());
+
+        $v = new Validator($trans, ['foo' => [1.0, '1']], ['foo.*' => 'distinct:ignore_case']);
+        $this->assertFalse($v->passes());
+
+        $v = new Validator($trans, ['foo' => ['abc', "abc\n"]], ['foo.*' => 'distinct:ignore_case']);
+        $this->assertFalse($v->passes());
+    }
+
+    public function testValidateInArrayComparesLooseScalarValues()
+    {
+        $trans = $this->getIlluminateArrayTranslator();
+
+        $v = new Validator($trans, ['foo' => ['1'], 'bar' => [1]], ['foo.*' => 'in_array:bar.*']);
+        $this->assertTrue($v->passes());
+
+        $v = new Validator($trans, ['foo' => [true], 'bar' => [1]], ['foo.*' => 'in_array:bar.*']);
+        $this->assertTrue($v->passes());
+
+        $v = new Validator($trans, ['foo' => [null], 'bar' => [false]], ['foo.*' => 'in_array:bar.*']);
+        $this->assertTrue($v->passes());
+
+        $v = new Validator($trans, ['foo' => [4], 'bar' => [1, 2, 3]], ['foo.*' => 'in_array:bar.*']);
+        $this->assertFalse($v->passes());
+    }
+
     public function testValidateUnique()
     {
         $trans = $this->getIlluminateArrayTranslator();
