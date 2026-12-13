@@ -2,6 +2,7 @@
 
 ## Fixed
 
+- [#7862](https://github.com/hyperf/hyperf/pull/7862) Fixed bug that gRPC clients with different `client_count` in the same coroutine share the selected connection index, which caused `Undefined array key` and `Call to a member function isRunning() on null` errors, by keeping the selection per client instance.
 - [#7863](https://github.com/hyperf/hyperf/pull/7863) Fixed operator confusion in database query helpers and quadratic validation paths.
 
 # v3.2.8 - 2026-12-10
