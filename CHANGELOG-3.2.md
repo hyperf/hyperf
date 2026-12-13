@@ -2,6 +2,7 @@
 
 ## Added
 
+- [#7798](https://github.com/hyperf/hyperf/pull/7798) Added option `session.options.cookie_secure` to configure the `Secure` attribute of session cookies. When it is `null` or not configured, the attribute is still detected from the request scheme.
 - [#7849](https://github.com/hyperf/hyperf/pull/7849) Added support for streaming large file request bodies in `hyperf/guzzle`: file-backed PSR-7 bodies of at least 1 MB are passed to `Swoole\Coroutine\Http\Client::setData()` with an explicit length by `CoroutineHandler` and `PoolHandler`, instead of being loaded into memory. Streaming requires Swoole 6.3 or later; Swoole < 6.3 and the Swow engine fall back to sending the body as a string.
 
 ## Fixed
