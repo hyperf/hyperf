@@ -1,5 +1,9 @@
 # v3.2.9 - TBD
 
+## Added
+
+- [#7849](https://github.com/hyperf/hyperf/pull/7849) Added support for streaming large file request bodies in `hyperf/guzzle`: file-backed PSR-7 bodies of at least 1 MB are passed to `Swoole\Coroutine\Http\Client::setData()` with an explicit length by `CoroutineHandler` and `PoolHandler`, instead of being loaded into memory. Streaming requires Swoole 6.3 or later; Swoole < 6.3 and the Swow engine fall back to sending the body as a string.
+
 ## Fixed
 
 - [#7856](https://github.com/hyperf/hyperf/pull/7856) Fixed bug that `hyperf/redis` could return a connection to the pool while it was unauthenticated or still selecting a wrong database, by validating the results of `auth()` and `select()` on reconnect, tracking `select(0)` correctly and restoring the configured database on release. Connections which fail to restore their database are marked as invalid.
