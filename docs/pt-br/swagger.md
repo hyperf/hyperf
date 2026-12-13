@@ -19,9 +19,11 @@ php bin/hyperf.php vendor:publish hyperf/swagger
 
 | nome do parâmetro | função |
 | -------- | ------------------------------------------------------------ |
-| enable | Habilita ou desabilita o gerador de documentação Swagger |
+| enable | Habilita ou desabilita o gerador de documentação Swagger, desabilitado por padrão |
+| host | O endereço em que o servidor de documentação Swagger escuta, o padrão é `127.0.0.1`. Defina como `0.0.0.0` para expor o servidor a outros hosts |
 | port | O número da porta do gerador de documentação Swagger |
 | json_dir | O diretório onde os arquivos JSON gerados pelo Swagger Document Generator são armazenados |
+| yaml_dir | O diretório onde os arquivos YAML gerados pelo Swagger Document Generator são armazenados, desabilitado por padrão |
 | html | Caminho para o arquivo HTML gerado pelo gerador de documentação Swagger |
 | url | O caminho da URL para a documentação Swagger |
 | auto_generate | Se deve gerar a documentação Swagger automaticamente |
@@ -178,8 +180,10 @@ declare(strict_types=1);
 
 return [
     'enable' => true,
+    'host' => '127.0.0.1',
     'port' => 9500,
     'json_dir' => BASE_PATH . '/storage/swagger',
+    'yaml_dir' => null,
     'html' => <<<'HTML'
 <!DOCTYPE html>
 <html lang="en">

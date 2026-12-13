@@ -343,7 +343,7 @@ class Foo{
 }
 ````
 
-You can also inject lazy loading proxy through the annotation `#[Inject(lazy: true)]`. Implementing lazy loading through annotations does not need to create configuration files.
+Você também pode injetar o proxy de lazy loading através da annotation `#[Inject(lazy: true)]`. Implementar o lazy loading através de annotations não precisa criar arquivos de configuração.
 
 ```php
 use Hyperf\Di\Annotation\Inject;
@@ -358,7 +358,7 @@ class Foo{
 }
 ````
 
-Note: When the proxy object performs the following operations, the proxy object will be actually instantiated from the container.
+Nota: quando o objeto proxy executa as seguintes operações, o objeto proxy será realmente instanciado a partir do container.
 
 ```php
 // Call methods

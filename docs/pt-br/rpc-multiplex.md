@@ -8,11 +8,11 @@ Este componente é baseado no protocolo `TCP`, e o design de multiplexação é 
 composer require hyperf/rpc-multiplex
 ````
 
-## Server configuration
+## Configuração do server
 
-Modify the `config/autoload/server.php` configuration file, the following configuration deletes irrelevant configuration.
+Modifique o arquivo de configuração `config/autoload/server.php`; a configuração a seguir remove as configurações irrelevantes.
 
-In the `settings` setting, the subcontracting rules are not allowed to be modified, only `package_max_length` can be modified, this configuration needs to be consistent between `Server` and `Client`.
+Na configuração `settings`, as regras de subcontratação não podem ser modificadas; apenas `package_max_length` pode ser modificado. Essa configuração precisa ser consistente entre o `Server` e o `Client`.
 
 ```php
 <?php

@@ -139,6 +139,29 @@ $client = make(Client::class, [
 ]);
 ```
 
+## Upload de arquivos grandes
+
+Quando o corpo da requisição é um stream de arquivo aberto com `fopen()` e o arquivo tem pelo menos 1MB, `CoroutineHandler` e `PoolHandler` o entregam ao Swoole para fazer streaming a partir do disco: a requisição carrega um header `Content-Length` (sem `Transfer-Encoding: chunked`) e o arquivo inteiro nunca é carregado na memória do PHP.
+
+```php
+<?php
+use GuzzleHttp\Client;
+use Hyperf\Guzzle\HandlerStackFactory;
+
+$client = new Client([
+    'handler' => (new HandlerStackFactory())->create(),
+    'base_uri' => 'http://127.0.0.1:9501',
+]);
+
+$response = $client->put('/api/database/table/_stream_load', [
+    'body' => fopen($file, 'rb'),
+]);
+```
+
+- Requer suporte a `setData($resource, $length)` do Swoole (6.3+); caso contrário, recorre ao comportamento original;
+- O arquivo é enviado desde o início, correspondendo ao handler cURL do Guzzle e ao caminho de fallback. O stream PSR-7 original não é fechado e ainda pode ser rebobinado por middlewares de redirect/retry;
+- Apenas corpos `GuzzleHttp\Psr7\Stream` (por exemplo, o resultado de `fopen()`) são suportados; streams decoradores como `LazyOpenStream`, `MultipartStream`, `CachingStream` e `LimitStream` não são enviados em streaming.
+
 ## Usando `ClassMap` para substituir o `GuzzleHttp\Client`
 
 Se o componente de terceiros não fornecer uma interface que possa substituir o `Handler`, também podemos usar o `ClassMap` para substituir diretamente o `Client`, a fim de alcançar o objetivo de coroutinização do client.

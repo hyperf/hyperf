@@ -598,9 +598,9 @@ O campo em validação deve ser uma data válida com base na função PHP `strto
  'state' => 'exists:states'
 ```
 
-If the `column` option is not specified, the field name will be used.
+Se a opção `column` não for especificada, o nome do campo será usado.
 
-Specify a custom column name:
+Especifique um nome de coluna personalizado:
 
 ```php
 'state' => 'exists:states,abbreviation'

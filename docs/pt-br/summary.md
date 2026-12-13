@@ -17,6 +17,7 @@
   * [Início Rápido](pt-br/quick-start/overview.md)
   * [Perguntas Frequentes](pt-br/quick-start/questions.md)
   * [Avisos de Uso](pt-br/quick-start/important.md)
+  * [Plugins de IDE](pt-br/quick-start/plugins.md)
   
 * Arquitetura Principal
 

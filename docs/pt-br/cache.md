@@ -292,6 +292,28 @@ class UserBookService
 }
 ```
 
+O `CacheEvict` pode ser declarado várias vezes no mesmo método, e as regras são executadas na ordem de declaração.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use Hyperf\Cache\Annotation\CacheEvict;
+
+class UserBookService
+{
+    #[CacheEvict(prefix: "userBook", value: "_#{id}")]
+    #[CacheEvict(prefix: "userBookList")]
+    public function updateUserBook(int $id)
+    {
+        return true;
+    }
+}
+```
+
 ## Cache driver
 
 ### Redis driver
