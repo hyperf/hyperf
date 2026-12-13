@@ -4,6 +4,8 @@
 
 In addition to solving the above startup problems, the `Watcher` component also provides the function of restarting immediately after file modification.
 
+> This component is only suitable for the development environment. Please use it with caution in production.
+
 ## Installation
 
 ```bash
@@ -69,6 +71,14 @@ Due to directory reasons, it needs to be run in the project root directory.
 
 ```bash
 php bin/hyperf.php server:watch
+```
+
+## Startup with Docker
+
+When configuring a file watcher for hot-reloading in Docker, specify the entry point in the Dockerfile as follows:
+
+```bash
+ENTRYPOINT ["php", "/opt/www/bin/hyperf.php", "server:watch"]
 ```
 
 ## Limitations

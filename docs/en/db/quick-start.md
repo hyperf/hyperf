@@ -213,6 +213,8 @@ Db::connection('test')->select('SELECT * FROM user;');
 
 In the model, modify the `connection` property to use the corresponding configuration. For example, the following `Model` uses the `test` configuration:
 
+> Note that the property visibility must be set as `protected`.
+
 ```php
 <?php
 

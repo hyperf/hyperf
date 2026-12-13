@@ -1,5 +1,7 @@
 # RPN - Reverse Polish Notation
 
+![PHPUnit](https://github.com/hyperf/rpn-incubator/workflows/PHPUnit/badge.svg)
+
 `RPN` is a mathematical expression method introduced by the Polish mathematician Jan Łukasiewicz in 1920. In reverse Polish notation, all operators are placed after the operands, so it is also called postfix notation. Reverse Polish notation does not require parentheses to identify the priority of operators.
 
 ```bash

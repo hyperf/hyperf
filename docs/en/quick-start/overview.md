@@ -233,7 +233,7 @@ When the `Console` interface shows that the service has started, you can normall
 Since `Hyperf` is a persistent `CLI` application, it means that once the process is started, the parsed `PHP` code will be persisted in the process. This also means that if you modify the `PHP` code after starting the service, the modified code will not change the already started service. If you want the service to reload your modified code, you need to terminate the service by typing `CTRL + C` in the started `Console`, and then re-execute the start command `php bin/hyperf.php start` to complete the startup and reloading.
 
 > Tips: You can also configure the command to start the Server in your IDE, so that you can quickly complete the `start service` or `restart service` operations through the IDE's `start/stop` operations.
-> And during non-view development, you can use [TDD (Test-Driven Development)](https://baike.baidu.com/item/TDD/9064369) to develop. This not only can save the trouble of restarting the service and frequently switching windows, but also can ensure the correctness of the interface data.
+> And during non-view development, you can use [TDD (Test-Driven Development)](https://en.wikipedia.org/wiki/Test-driven_development) to develop. This not only can save the trouble of restarting the service and frequently switching windows, but also can ensure the correctness of the interface data.
 
 > In addition, the [Hot Reload/Hot Update](../awesome-components.md?id=%e7%83%ad%e6%9b%b4%e6%96%b0%e7%83%ad%e9%87%bd%e8%bd%bd) chapter in the documentation provides various solutions supported by community developers. If you still want to use a Hot Reload/Hot Update solution, you can learn more.
 

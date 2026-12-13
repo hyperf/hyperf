@@ -452,8 +452,8 @@ class FooController extends Controller
         return $this->response->success($request->all());
     }
 
-    #[Scene()] // Default scene is method name, equivalent to #[Scene(scene: 'bar1')]
-    public function bar1(SceneRequest $request)
+    #[Scene()] // Default scene is method name, equivalent to #[Scene(scene: 'bar4')]
+    public function bar4(SceneRequest $request)
     {
         return $this->response->success($request->all());
     }

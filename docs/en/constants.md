@@ -145,6 +145,8 @@ $message = ErrorCode::PARAMS_INVALID->getMessage(['user_id']);
 
 ### Internationalization
 
+> This feature is only available on v1.1.13 and later.
+
 To enable the [hyperf/constants](https://github.com/hyperf/constants) component to support internationalization, you must install the [hyperf/translation](https://github.com/hyperf/translation) component and configure the language files, as follows:
 
 ```
