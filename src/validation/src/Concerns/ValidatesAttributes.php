@@ -1985,7 +1985,7 @@ trait ValidatesAttributes
      *
      * @return array{array<string, mixed>, string[]}
      */
-    protected function getLargeNumberDistinctValueGroups(int|float|string $value, float $float): array
+    protected function getLargeNumberDistinctValueGroups(float|int|string $value, float $float): array
     {
         $float = $this->getDistinctFloatKey($float);
 
@@ -2013,8 +2013,8 @@ trait ValidatesAttributes
         };
 
         return [
-            array_fill_keys(["$type:$float", ...$exact], ''),
-            [...$exact, ...array_map(fn ($type) => "$type:$float", $typesComparedAsFloats), 'any'],
+            array_fill_keys(["{$type}:{$float}", ...$exact], ''),
+            [...$exact, ...array_map(fn ($type) => "{$type}:{$float}", $typesComparedAsFloats), 'any'],
         ];
     }
 

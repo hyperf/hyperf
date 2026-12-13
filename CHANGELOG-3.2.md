@@ -1,5 +1,9 @@
 # v3.2.9 - TBD
 
+## Fixed
+
+- [#7863](https://github.com/hyperf/hyperf/pull/7863) Fixed operator confusion in database query helpers and quadratic validation paths.
+
 # v3.2.8 - 2026-12-10
 
 ## Added

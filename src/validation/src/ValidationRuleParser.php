@@ -224,19 +224,6 @@ class ValidationRuleParser
     }
 
     /**
-     * Merge additional rules into a given attribute by reference.
-     */
-    private function mergeRulesForAttributeInto(array &$results, string $attribute, mixed $rules): void
-    {
-        $merge = head($this->explodeRules([$rules]));
-
-        $results[$attribute] = array_merge(
-            isset($results[$attribute]) ? $this->explodeExplicitRule($results[$attribute]) : [],
-            $merge
-        );
-    }
-
-    /**
      * Parse an array based rule.
      */
     protected static function parseArrayRule(array $rules): array
@@ -287,5 +274,18 @@ class ValidationRuleParser
             'Bool' => 'Boolean',
             default => $rule,
         };
+    }
+
+    /**
+     * Merge additional rules into a given attribute by reference.
+     */
+    private function mergeRulesForAttributeInto(array &$results, string $attribute, mixed $rules): void
+    {
+        $merge = head($this->explodeRules([$rules]));
+
+        $results[$attribute] = array_merge(
+            isset($results[$attribute]) ? $this->explodeExplicitRule($results[$attribute]) : [],
+            $merge
+        );
     }
 }
