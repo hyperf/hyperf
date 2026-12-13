@@ -53,7 +53,8 @@ class EncodedConnection extends Connection
     public function subscribe(string $subject, Closure $callback): string
     {
         $c = function ($message) use ($callback) {
-            $message->setBody($this->encoder->decode($message->getBody()));
+            $this->decodeMessage($message);
+
             $callback($message);
         };
         return parent::subscribe($subject, $c);
@@ -69,9 +70,27 @@ class EncodedConnection extends Connection
     public function queueSubscribe(string $subject, string $queue, Closure $callback): string
     {
         $c = function ($message) use ($callback) {
-            $message->setBody($this->encoder->decode($message->getBody()));
+            $this->decodeMessage($message);
+
             $callback($message);
         };
         return parent::queueSubscribe($subject, $queue, $c);
+    }
+
+    /**
+     * Decode the message body and store the decoded payload separately.
+     *
+     * The body is only replaced when the decoded payload is a string,
+     * so that the previous behavior is kept for backward compatibility.
+     */
+    protected function decodeMessage(Message $message): void
+    {
+        $payload = $this->encoder->decode($message->getBody());
+
+        $message->setPayload($payload);
+
+        if (is_string($payload)) {
+            $message->setBody($payload);
+        }
     }
 }

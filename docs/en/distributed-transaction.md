@@ -104,7 +104,7 @@ return [
 ## Configure Middleware
 
 Before use, you need to configure the `DtmClient\Middleware\DtmMiddleware` middleware as a global middleware for the Server. This middleware supports the PSR-15 specification and can be applied to various frameworks that support this specification.
-For middleware configuration in Hyperf, you can refer to the [Hyperf Middleware](middleware.md) chapter.
+For middleware configuration in Hyperf, you can refer to the [Hyperf Middleware](middleware/middleware.md) chapter.
 
 # Usage
 

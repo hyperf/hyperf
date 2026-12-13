@@ -19,8 +19,6 @@ use Hyperf\ViewEngine\HtmlString;
 use Hyperf\ViewEngine\View;
 use InvalidArgumentException;
 
-use function Hyperf\Collection\last;
-
 trait ManagesComponents
 {
     /**
@@ -120,8 +118,6 @@ trait ManagesComponents
      */
     public function endSlot()
     {
-        last($this->componentStack);
-
         $currentSlot = array_pop(
             $this->slotStack[$this->currentComponent()]
         );

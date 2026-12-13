@@ -73,6 +73,7 @@ class ExecutorTest extends TestCase
     public function testExecuteCommand()
     {
         $chan = new Channel(1);
+        $done = new Channel(1);
         $command = new class($chan) extends Command {
             private $chan;
 
@@ -101,10 +102,23 @@ class ExecutorTest extends TestCase
         $crontab->shouldReceive('getCallback')->andReturn([
             'command' => 'demo',
         ]);
+        $crontab->shouldReceive('complete')->andReturnUsing(function () use ($done) {
+            $done->push(true);
+        });
         (new Executor($container))->execute(
             $crontab
         );
         $this->assertEquals('ok', $chan->pop());
+        $this->assertTrue($done->pop(1));
+    }
+
+    public function testExecuteCommandDisableEventDispatcher()
+    {
+        $this->assertTrue($this->executeCommandOption(['command' => 'demo']));
+        $this->assertFalse($this->executeCommandOption([
+            'command' => 'demo',
+            '--disable-event-dispatcher' => false,
+        ]));
     }
 
     public function testExecuteClosure()
@@ -112,6 +126,7 @@ class ExecutorTest extends TestCase
         $container = $this->getContainer();
 
         $chan = new Channel(1);
+        $done = new Channel(1);
         $crontab = Mockery::mock(Crontab::class);
         $crontab->shouldReceive('getExecuteTime')->andReturn(Carbon::now());
         $crontab->shouldReceive('getType')->andReturn('closure');
@@ -120,36 +135,80 @@ class ExecutorTest extends TestCase
         $crontab->shouldReceive('getCallback')->andReturn(function () use ($chan) {
             $chan->push('closure');
         });
+        $crontab->shouldReceive('complete')->andReturnUsing(function () use ($done) {
+            $done->push(true);
+        });
         (new Executor($container))->execute(
             $crontab
         );
         $this->assertEquals('closure', $chan->pop());
+        $this->assertTrue($done->pop(1));
     }
 
-    // public function testDiffInRealSeconds()
-    // {
-    //     $now = Carbon::now();
-    //     $res = $now->clone()->addSeconds(30)->diffInRealSeconds();
-    //     $this->assertSame(30, $res);
+    public function testExecuteDelayIsSignedSubSecond()
+    {
+        $executor = new class($this->getContainer()) extends Executor {
+            public function delay(?Carbon $executeTime): float
+            {
+                return $this->getExecuteDelay($executeTime);
+            }
+        };
 
-    //     $now = Carbon::now();
-    //     $res = $now->clone()->addSeconds(35)->diffInRealSeconds(new Carbon());
-    //     $this->assertSame(35, $res);
+        $deprecations = [];
+        set_error_handler(static function (int $severity, string $message) use (&$deprecations): bool {
+            if ($severity === E_USER_DEPRECATED || $severity === E_DEPRECATED) {
+                $deprecations[] = $message;
 
-    //     $now = Carbon::now();
-    //     $res = $now->clone()->addSeconds(-20)->diffInRealSeconds(new Carbon());
-    //     $this->assertSame(20, $res);
+                return true;
+            }
 
-    //     $now = Carbon::now();
-    //     $res = $now->clone()->addSeconds(-20)->diffInRealSeconds(new Carbon(), false);
-    //     $this->assertSame(20, $res);
+            return false;
+        });
 
-    //     $now = Carbon::now();
-    //     $res = $now->diffInRealSeconds($now->clone()->addSeconds(30), false);
-    //     $this->assertSame(30, $res);
+        try {
+            Carbon::setTestNow(Carbon::parse('2024-06-01 12:00:00'));
+            $this->assertEqualsWithDelta(1.5, $executor->delay(Carbon::parse('2024-06-01 12:00:01.500000')), 0.000001);
+            $this->assertEqualsWithDelta(-0.25, $executor->delay(Carbon::parse('2024-06-01 11:59:59.750000')), 0.000001);
+        } finally {
+            restore_error_handler();
+            Carbon::setTestNow(null);
+        }
 
-    //     $now = Carbon::now();
-    //     $res = $now->diffInRealSeconds($now->clone()->addSeconds(-30), false);
-    //     $this->assertSame(-30, $res);
-    // }
+        $this->assertSame([], $deprecations);
+    }
+
+    private function executeCommandOption(array $callback): bool
+    {
+        $chan = new Channel(1);
+        $command = new class($chan) extends Command {
+            private $chan;
+
+            public function __construct(Channel $chan)
+            {
+                parent::__construct('demo');
+                $this->chan = $chan;
+            }
+
+            public function handle()
+            {
+                $this->chan->push($this->input->getOption('disable-event-dispatcher'));
+            }
+        };
+
+        $container = $this->getContainer();
+        $app = new Application();
+        $app->add($command);
+        $container->shouldReceive('get')->with(ApplicationInterface::class)->andReturn($app);
+
+        $crontab = Mockery::mock(Crontab::class);
+        $crontab->shouldReceive('getExecuteTime')->andReturn(Carbon::now());
+        $crontab->shouldReceive('getType')->andReturn('command');
+        $crontab->shouldReceive('isSingleton')->andReturnFalse();
+        $crontab->shouldReceive('isOnOneServer')->andReturnFalse();
+        $crontab->shouldReceive('getCallback')->andReturn($callback);
+        $crontab->shouldReceive('complete')->andReturnNull();
+        (new Executor($container))->execute($crontab);
+
+        return $chan->pop();
+    }
 }

@@ -8,14 +8,15 @@
 * Version Management
   * [Release Planning](en/release-planning.md)
   * [Versions](en/versions.md)
-  * [Changelog](en/changelog/3.1.md)
+  * [Changelog](en/changelog/3.2.md)
 
 * Getting Started
   * [Installation](en/quick-start/install.md)
   * [Quick Start](en/quick-start/overview.md)
   * [FAQ](en/quick-start/questions.md)
   * [Important Considerations](en/quick-start/important.md)
-  * [Video Tutorials](en/https://space.bilibili.com/1176880220/channel/seriesdetail?sid=2121560)
+  * [IDE Plugins](en/quick-start/plugins.md)
+  * [Video Tutorials](https://space.bilibili.com/1176880220/channel/seriesdetail?sid=2121560)
 
 * Core Architecture
   * [Lifecycle](en/lifecycle.md)
@@ -61,8 +62,8 @@
   * [Scout](en/scout.md)
 
 * Hyperf Ecosystem
-  * [Nano](en/https://github.com/hyperf/nano)
-  * [GoTask](en/https://github.com/hyperf/gotask)
+  * [Nano](https://github.com/hyperf/nano)
+  * [GoTask](https://github.com/hyperf/gotask)
   * [Box](en/eco/box.md)
 
 * Microservices
@@ -135,6 +136,7 @@
   * [ConfigProvider Mechanism](en/component-guide/configprovider.md)
 
 * Changelog History
+  * [3.1 Changelog](en/changelog/3.1.md)
   * [3.0 Changelog](en/changelog/3.0.md)
   * [2.2 Changelog](en/changelog/2.2.md)
   * [2.1 Changelog](en/changelog/2.1.md)
