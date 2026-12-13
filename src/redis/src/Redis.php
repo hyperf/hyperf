@@ -63,12 +63,16 @@ class Redis
                 )
             );
 
+            if ($name === 'select' && ! isset($exception) && ($result ?? null) !== false) {
+                $database = $arguments[0] ?? $arguments['db'] ?? null;
+                if ($database !== null) {
+                    $connection->setDatabase((int) $database);
+                }
+            }
+
             // Release connection.
             if (! $hasContextConnection) {
                 if ($this->shouldUseSameConnection($name)) {
-                    if ($name === 'select' && $db = $arguments[0]) {
-                        $connection->setDatabase((int) $db);
-                    }
                     // Should storage the connection to coroutine context, then use defer() to release the connection.
                     Context::set($this->getContextKey(), $connection);
                     if (! $this->isInEagerReleaseMode()) {

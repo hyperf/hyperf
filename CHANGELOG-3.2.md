@@ -1,4 +1,17 @@
-# v3.2.8 - TBD
+# v3.2.9 - TBD
+
+## Added
+
+- [#7798](https://github.com/hyperf/hyperf/pull/7798) Added option `session.options.cookie_secure` to configure the `Secure` attribute of session cookies. When it is `null` or not configured, the attribute is still detected from the request scheme.
+- [#7849](https://github.com/hyperf/hyperf/pull/7849) Added support for streaming large file request bodies in `hyperf/guzzle`: file-backed PSR-7 bodies of at least 1 MB are passed to `Swoole\Coroutine\Http\Client::setData()` with an explicit length by `CoroutineHandler` and `PoolHandler`, instead of being loaded into memory. Streaming requires Swoole 6.3 or later; Swoole < 6.3 and the Swow engine fall back to sending the body as a string.
+
+## Fixed
+
+- [#7856](https://github.com/hyperf/hyperf/pull/7856) Fixed bug that `hyperf/redis` could return a connection to the pool while it was unauthenticated or still selecting a wrong database, by validating the results of `auth()` and `select()` on reconnect, tracking `select(0)` correctly and restoring the configured database on release. Connections which fail to restore their database are marked as invalid.
+- [#7862](https://github.com/hyperf/hyperf/pull/7862) Fixed bug that gRPC clients with different `client_count` in the same coroutine share the selected connection index, which caused `Undefined array key` and `Call to a member function isRunning() on null` errors, by keeping the selection per client instance.
+- [#7863](https://github.com/hyperf/hyperf/pull/7863) Fixed operator confusion in database query helpers and quadratic validation paths.
+
+# v3.2.8 - 2026-12-10
 
 ## Added
 
@@ -12,6 +25,7 @@
 
 - [#7800](https://github.com/hyperf/hyperf/pull/7800) Fixed bug that `Hyperf\WebSocketServer\Sender::push()` and `disconnect()` always returned `true` even when the frame was not sent in async server mode. `Sender::__call()` now returns `false` when the connection is not active in `SWOOLE_PROCESS` mode; in `SWOOLE_BASE` mode it still falls back to a pipe message and returns `true`, because the fd may be owned by another worker. Test coverage for both modes was added in [#7801](https://github.com/hyperf/hyperf/pull/7801).
 - [#7818](https://github.com/hyperf/hyperf/pull/7818) Fixed the PHPStan error `function.resultUnused` reported by PHPStan 2.0 for `Hyperf\ViewEngine\Concern\ManagesComponents::endSlot()`, by removing an unused `last()` call that had no effect.
+- [#7858](https://github.com/hyperf/hyperf/pull/7858) Fixed an unauthenticated path traversal vulnerability in the Swagger server, which was introduced in [#5404](https://github.com/hyperf/hyperf/pull/5404) and first released in v3.0.7, by resolving the requested metadata path with `realpath()` and only serving regular files located inside the configured `json_dir`. Note that the Swagger server now binds to `127.0.0.1` by default via `swagger.host`, and it is disabled by default in the published config.
 
 # v3.2.7 - 2026-12-04
 
