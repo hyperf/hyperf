@@ -25,6 +25,7 @@ use HyperfTest\GrpcClient\Stub\HiClient;
 use Mockery;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
+use ReflectionProperty;
 use Swoole\Coroutine\Http\Server;
 use TypeError;
 
@@ -136,6 +137,34 @@ class BaseClientTest extends TestCase
             $this->assertGreaterThan(0, $client->sayHello());
             $this->assertGreaterThan(0, $client->sayHello());
             $this->assertGreaterThan(0, $client->sayHello());
+        }
+    }
+
+    public function testGrpcClientSelectionIsIsolatedPerInstance()
+    {
+        $this->getContainer();
+        $contextKey = new ReflectionProperty(BaseClient::class, 'contextKey');
+
+        for ($i = 0; $i < 20; ++$i) {
+            $p = new Parallel();
+            $p->add(function () use ($contextKey) {
+                // The first client in the coroutine picks one of its 3 connections,
+                // which must not be reused by other clients with a smaller pool.
+                $pooled = new BaseClient('127.0.0.1:2222', ['client_count' => 3]);
+                $pooledClient = $pooled->_getGrpcClient();
+                $this->assertSame($pooledClient, $pooled->_getGrpcClient());
+
+                $single = new BaseClient('127.0.0.1:2222', ['client_count' => 1]);
+                $singleClient = $single->_getGrpcClient();
+                $this->assertNotSame($pooledClient, $singleClient);
+                $this->assertSame($singleClient, $single->_getGrpcClient());
+
+                // The Context key must be unique per instance, otherwise the selection of
+                // one client could be reused by another one with a smaller pool.
+                $this->assertNotSame($contextKey->getValue($pooled), $contextKey->getValue($single));
+                return true;
+            });
+            $p->wait(true);
         }
     }
 

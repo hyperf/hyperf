@@ -34,7 +34,15 @@ class RequestBody extends \OpenApi\Attributes\RequestBody implements AnnotationI
         ?array $x = null,
         ?array $attachables = null
     ) {
-        parent::__construct($ref, $request, $description, $required, $content, $x, $attachables);
+        parent::__construct(
+            ref: $ref,
+            request: $request,
+            description: $description,
+            required: $required,
+            content: $content,
+            x: $x,
+            attachables: $attachables
+        );
 
         $this->_content = $content;
     }

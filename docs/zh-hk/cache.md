@@ -293,6 +293,28 @@ class UserBookService
 }
 ```
 
+CacheEvict 支持在同一方法上重複聲明，多條清理規則會按照聲明順序依次執行。
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use Hyperf\Cache\Annotation\CacheEvict;
+
+class UserBookService
+{
+    #[CacheEvict(prefix: "userBook", value: "_#{id}")]
+    #[CacheEvict(prefix: "userBookList")]
+    public function updateUserBook(int $id)
+    {
+        return true;
+    }
+}
+```
+
 ## 緩存驅動
 
 ### Redis 驅動
