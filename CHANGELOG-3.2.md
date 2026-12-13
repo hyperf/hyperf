@@ -10,6 +10,7 @@
 - [#7856](https://github.com/hyperf/hyperf/pull/7856) Fixed bug that `hyperf/redis` could return a connection to the pool while it was unauthenticated or still selecting a wrong database, by validating the results of `auth()` and `select()` on reconnect, tracking `select(0)` correctly and restoring the configured database on release. Connections which fail to restore their database are marked as invalid.
 - [#7862](https://github.com/hyperf/hyperf/pull/7862) Fixed bug that gRPC clients with different `client_count` in the same coroutine share the selected connection index, which caused `Undefined array key` and `Call to a member function isRunning() on null` errors, by keeping the selection per client instance.
 - [#7863](https://github.com/hyperf/hyperf/pull/7863) Fixed operator confusion in database query helpers and quadratic validation paths.
+- [#7766](https://github.com/hyperf/hyperf/pull/7766) Fixed bug that `hyperf/nats` subscribers could not consume messages whose decoded payload is not a string, because `EncodedConnection` passed the decoded value to `Message::setBody()` and a `TypeError` was thrown. The decoded payload is now stored separately and can be read via `Message::getPayload()` and `Message::hasPayload()`; `getBody()` keeps the raw body for non-string payloads, while string payloads are still written back to the body for backward compatibility.
 
 # v3.2.8 - 2026-12-10
 
