@@ -37,7 +37,7 @@ abstract class MetaGenerator implements MetaGeneratorInterface
         } elseif ($timestamp < $this->lastTimestamp) {
             $this->clockMovedBackwards($timestamp, $this->lastTimestamp);
             $this->sequence = ($this->sequence + 1) % $this->configuration->maxSequence();
-            $timestamp = $this->lastTimestamp;
+            $timestamp = $this->sequence == 0 ? $this->getNextTimestamp() : $this->lastTimestamp;
         } else {
             $this->sequence = 0;
         }
