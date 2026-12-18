@@ -18,7 +18,11 @@ use Hyperf\Retry\BackoffStrategy;
 #[Attribute(Attribute::TARGET_METHOD)]
 class BackoffRetryThrowable extends RetryThrowable
 {
-    public function __construct(public int $base = 100, public string $sleepStrategyClass = BackoffStrategy::class)
+    public function __construct(int $base = 100, string $sleepStrategyClass = BackoffStrategy::class)
     {
+        parent::__construct();
+
+        $this->base = $base;
+        $this->sleepStrategyClass = $sleepStrategyClass;
     }
 }
