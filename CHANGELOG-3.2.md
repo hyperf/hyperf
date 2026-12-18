@@ -11,6 +11,7 @@
 - [#7856](https://github.com/hyperf/hyperf/pull/7856) Fixed bug that `hyperf/redis` could return a connection to the pool while it was unauthenticated or still selecting a wrong database, by validating the results of `auth()` and `select()` on reconnect, tracking `select(0)` correctly and restoring the configured database on release. Connections which fail to restore their database are marked as invalid.
 - [#7862](https://github.com/hyperf/hyperf/pull/7862) Fixed bug that gRPC clients with different `client_count` in the same coroutine share the selected connection index, which caused `Undefined array key` and `Call to a member function isRunning() on null` errors, by keeping the selection per client instance.
 - [#7863](https://github.com/hyperf/hyperf/pull/7863) Fixed operator confusion in database query helpers and quadratic validation paths.
+- [#7870](https://github.com/hyperf/hyperf/pull/7870) Fixed bug that `hyperf/rpc-multiplex` clients threw a `TypeError` instead of `Hyperf\RpcClient\Exception\RequestException` when the server returned an error without exception data, such as `Not Found.` for an unknown path.
 
 # v3.2.8 - 2026-12-10
 
