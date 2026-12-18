@@ -67,4 +67,19 @@ class CrontabAnnotationTest extends TestCase
         $this->assertSame(FooCron::class . '::cron', $annotation->name);
         $this->assertSame([FooCron::class, 'cron'], $annotation->callback);
     }
+
+    public function testCollectMethodWithEnable()
+    {
+        $annotation = new Crontab(enable: 'isEnable');
+        $annotation->collectMethod(FooCron::class, 'cron');
+        $this->assertSame([FooCron::class, 'isEnable'], $annotation->enable);
+
+        $annotation = new Crontab(enable: 'true');
+        $annotation->collectMethod(FooCron::class, 'cron');
+        $this->assertTrue($annotation->enable);
+
+        $annotation = new Crontab(enable: 'false');
+        $annotation->collectMethod(FooCron::class, 'cron');
+        $this->assertFalse($annotation->enable);
+    }
 }
