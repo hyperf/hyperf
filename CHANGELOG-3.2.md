@@ -11,6 +11,7 @@
 - [#7856](https://github.com/hyperf/hyperf/pull/7856) Fixed bug that `hyperf/redis` could return a connection to the pool while it was unauthenticated or still selecting a wrong database, by validating the results of `auth()` and `select()` on reconnect, tracking `select(0)` correctly and restoring the configured database on release. Connections which fail to restore their database are marked as invalid.
 - [#7862](https://github.com/hyperf/hyperf/pull/7862) Fixed bug that gRPC clients with different `client_count` in the same coroutine share the selected connection index, which caused `Undefined array key` and `Call to a member function isRunning() on null` errors, by keeping the selection per client instance.
 - [#7863](https://github.com/hyperf/hyperf/pull/7863) Fixed operator confusion in database query helpers and quadratic validation paths.
+- [#7872](https://github.com/hyperf/hyperf/pull/7872) Fixed bug that a failed commit in `Connection::transaction()` was replaced by `There is no active transaction` and left the transaction level at `1` on PostgreSQL, by only rolling back the PDO transaction when it is still active.
 
 # v3.2.8 - 2026-12-10
 

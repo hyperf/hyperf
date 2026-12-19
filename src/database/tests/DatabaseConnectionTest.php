@@ -333,8 +333,9 @@ class DatabaseConnectionTest extends TestCase
         $this->expectException(QueryException::class);
         $this->expectExceptionMessage('Deadlock found when trying to get lock (SQL: )');
 
-        $pdo = $this->getMockBuilder(DatabaseConnectionTestMockPDO::class)->onlyMethods(['beginTransaction', 'commit', 'rollBack'])->getMock();
+        $pdo = $this->getMockBuilder(DatabaseConnectionTestMockPDO::class)->onlyMethods(['inTransaction', 'beginTransaction', 'commit', 'rollBack'])->getMock();
         $mock = $this->getMockConnection([], $pdo);
+        $pdo->method('inTransaction')->willReturn(true);
         $pdo->expects($this->exactly(3))->method('beginTransaction');
         $pdo->expects($this->exactly(3))->method('rollBack');
         $pdo->expects($this->never())->method('commit');
@@ -345,8 +346,9 @@ class DatabaseConnectionTest extends TestCase
 
     public function testTransactionMethodRollsbackAndThrows()
     {
-        $pdo = $this->getMockBuilder(DatabaseConnectionTestMockPDO::class)->onlyMethods(['beginTransaction', 'commit', 'rollBack'])->getMock();
+        $pdo = $this->getMockBuilder(DatabaseConnectionTestMockPDO::class)->onlyMethods(['inTransaction', 'beginTransaction', 'commit', 'rollBack'])->getMock();
         $mock = $this->getMockConnection([], $pdo);
+        $pdo->method('inTransaction')->willReturn(true);
         $pdo->expects($this->once())->method('beginTransaction');
         $pdo->expects($this->once())->method('rollBack');
         $pdo->expects($this->never())->method('commit');
@@ -357,6 +359,50 @@ class DatabaseConnectionTest extends TestCase
         } catch (Exception $e) {
             $this->assertSame('foo', $e->getMessage());
         }
+    }
+
+    public function testTransactionMethodRethrowsCommitExceptionWhenPdoIsNoLongerInTransaction()
+    {
+        $pdo = $this->getMockBuilder(DatabaseConnectionTestMockPDO::class)->onlyMethods(['inTransaction', 'beginTransaction', 'commit', 'rollBack'])->getMock();
+        $mock = $this->getMockConnection([], $pdo);
+        $pdo->method('inTransaction')->willReturn(false);
+        $pdo->expects($this->exactly(2))->method('beginTransaction');
+        $pdo->expects($this->exactly(2))->method('commit')->willReturnOnConsecutiveCalls(
+            $this->throwException(new DatabaseConnectionTestMockPDOException('SQLSTATE[23505]: Unique violation', '23505')),
+            true
+        );
+        $pdo->method('rollBack')->willThrowException(new PDOException('There is no active transaction'));
+
+        try {
+            $mock->transaction(function () {
+            });
+            $this->fail('The commit exception was not rethrown.');
+        } catch (PDOException $e) {
+            $this->assertSame('SQLSTATE[23505]: Unique violation', $e->getMessage());
+        }
+
+        $this->assertSame(0, $mock->transactionLevel());
+        $this->assertSame('foo', $mock->transaction(function () {
+            return 'foo';
+        }));
+    }
+
+    public function testTransactionMethodRetriesOnCommitDeadlock()
+    {
+        $pdo = $this->getMockBuilder(DatabaseConnectionTestMockPDO::class)->onlyMethods(['inTransaction', 'beginTransaction', 'commit', 'rollBack'])->getMock();
+        $mock = $this->getMockConnection([], $pdo);
+        $pdo->method('inTransaction')->willReturn(true);
+        $pdo->expects($this->exactly(2))->method('beginTransaction');
+        $pdo->expects($this->exactly(2))->method('commit')->willReturnOnConsecutiveCalls(
+            $this->throwException(new DatabaseConnectionTestMockPDOException('SQLSTATE[40P01]: Deadlock detected: 7 ERROR:  deadlock detected', '40P01')),
+            true
+        );
+        $pdo->expects($this->once())->method('rollBack');
+
+        $this->assertSame('foo', $mock->transaction(function () {
+            return 'foo';
+        }, 2));
+        $this->assertSame(0, $mock->transactionLevel());
     }
 
     public function testOnLostConnectionPDOIsNotSwappedWithinATransaction()
