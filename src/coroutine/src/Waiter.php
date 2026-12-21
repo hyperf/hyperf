@@ -63,8 +63,6 @@ class Waiter
             if ($channel->isTimeout()) {
                 throw new WaitTimeoutException(sprintf('Channel wait failed, reason: Timed out for %s s', $timeout));
             }
-
-            throw new ChannelClosedException('Channel wait failed, reason: Unknown channel error.');
         }
         if ($result instanceof ExceptionThrower) {
             throw $result->getThrowable();

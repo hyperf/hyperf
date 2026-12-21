@@ -40,8 +40,6 @@ class Caller
                 if ($channel->isTimeout()) {
                     throw new WaitTimeoutException('The instance pop from channel timeout.');
                 }
-
-                throw new ChannelClosedException('The instance pop from channel failed, unknown channel error.');
             }
 
             $result = $closure($instance);
