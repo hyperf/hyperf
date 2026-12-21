@@ -63,6 +63,10 @@ class Waiter
             if ($channel->isTimeout()) {
                 throw new WaitTimeoutException(sprintf('Channel wait failed, reason: Timed out for %s s', $timeout));
             }
+
+            // The channel is created for every wait and never reused, so a false result which is
+            // neither closed nor timed out can only be the value returned by the closure. It is a
+            // valid result and is therefore not treated as a channel error.
         }
         if ($result instanceof ExceptionThrower) {
             throw $result->getThrowable();
