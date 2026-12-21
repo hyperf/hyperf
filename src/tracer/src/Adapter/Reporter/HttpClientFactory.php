@@ -64,7 +64,10 @@ class HttpClientFactory implements ClientFactoryInterface
                     );
                 }
             })) {
-                throw new RuntimeException('Connection closed.');
+                if ($chan->isClosing()) {
+                    throw new RuntimeException('Connection closed.');
+                }
+                throw new RuntimeException('Push payload to the channel failed.');
             }
         };
     }

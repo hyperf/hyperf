@@ -237,7 +237,23 @@ class GrpcClient
                 return false;
             }
             // Unset recvChannelMap arfter recv
-            if (($response === false && $channel->errCode === SWOOLE_CHANNEL_TIMEOUT) || ($response instanceof Response && ! $response->pipeline)) {
+            if ($response === false) {
+                if ($channel->isClosing()) {
+                    return false;
+                }
+
+                if ($channel->isTimeout()) {
+                    unset($this->recvChannelMap[$streamId]);
+                    if (! $channel->isEmpty()) {
+                        $channel->pop();
+                    }
+                    $this->channelPool->push($channel);
+                }
+
+                return false;
+            }
+
+            if ($response instanceof Response && ! $response->pipeline) {
                 unset($this->recvChannelMap[$streamId]);
                 if (! $channel->isEmpty()) {
                     $channel->pop();

@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Hyperf\Coroutine;
 
 use Closure;
+use Hyperf\Coroutine\Exception\ChannelClosedException;
 use Hyperf\Coroutine\Exception\ExceptionThrower;
 use Hyperf\Coroutine\Exception\WaitTimeoutException;
 use Hyperf\Engine\Channel;
@@ -54,8 +55,16 @@ class Waiter
         });
 
         $result = $channel->pop($timeout);
-        if ($result === false && $channel->isTimeout()) {
-            throw new WaitTimeoutException(sprintf('Channel wait failed, reason: Timed out for %s s', $timeout));
+        if ($result === false) {
+            if ($channel->isClosing()) {
+                throw new ChannelClosedException('Channel wait failed, reason: The channel was closed.');
+            }
+
+            if ($channel->isTimeout()) {
+                throw new WaitTimeoutException(sprintf('Channel wait failed, reason: Timed out for %s s', $timeout));
+            }
+
+            throw new ChannelClosedException('Channel wait failed, reason: Unknown channel error.');
         }
         if ($result instanceof ExceptionThrower) {
             throw $result->getThrowable();

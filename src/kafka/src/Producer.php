@@ -18,6 +18,7 @@ use Hyperf\Coordinator\CoordinatorManager;
 use Hyperf\Coroutine\Coroutine;
 use Hyperf\Engine\Channel;
 use Hyperf\Kafka\Exception\ConnectionClosedException;
+use Hyperf\Kafka\Exception\KafkaException;
 use Hyperf\Kafka\Exception\TimeoutException;
 use longlang\phpkafka\Broker;
 use longlang\phpkafka\Producer\ProduceMessage;
@@ -62,7 +63,10 @@ class Producer
                 throw $e;
             }
         })) {
-            throw new ConnectionClosedException('Connection closed.');
+            if ($chan->isClosing()) {
+                throw new ConnectionClosedException('Connection closed.');
+            }
+            throw new KafkaException('Push message to the send channel failed.');
         }
         return $promise;
     }
@@ -94,7 +98,10 @@ class Producer
                 throw $e;
             }
         })) {
-            throw new ConnectionClosedException('Connection closed.');
+            if ($chan->isClosing()) {
+                throw new ConnectionClosedException('Connection closed.');
+            }
+            throw new KafkaException('Push messages to the send channel failed.');
         }
         return $promise;
     }

@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Hyperf\Coroutine;
 
 use Hyperf\Engine\Channel;
+use RuntimeException;
 
 class Mutex
 {
@@ -35,9 +36,17 @@ class Mutex
     {
         if (isset(static::$channels[$key])) {
             $channel = static::$channels[$key];
-            if ($channel->pop($timeout) === false && $channel->isTimeout()) {
-                // unlock more than once
-                return false;
+            if ($channel->pop($timeout) === false) {
+                if ($channel->isClosing()) {
+                    return true;
+                }
+
+                if ($channel->isTimeout()) {
+                    // unlock more than once
+                    return false;
+                }
+
+                throw new RuntimeException('Unlock failed, the channel was broken.');
             }
         }
 

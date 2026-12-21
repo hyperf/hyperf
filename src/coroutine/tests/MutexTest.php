@@ -18,6 +18,7 @@ use Hyperf\Engine\Channel;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use ReflectionProperty;
+use RuntimeException;
 
 use function Hyperf\Coroutine\go;
 
@@ -80,6 +81,35 @@ class MutexTest extends TestCase
 
         $this->assertTrue(Mutex::unlock('residual'));
         $this->assertSame(0, $channel->getLength());
+    }
+
+    public function testMutexUnlockWithUnknownChannelError()
+    {
+        $channel = new class(1) extends Channel {
+            public function pop(float $timeout = -1): mixed
+            {
+                return false;
+            }
+
+            public function isClosing(): bool
+            {
+                return false;
+            }
+
+            public function isTimeout(): bool
+            {
+                return false;
+            }
+        };
+
+        $property = new ReflectionProperty(Mutex::class, 'channels');
+        $channels = $property->getValue();
+        $channels['residual'] = $channel;
+        $property->setValue(null, $channels);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Unlock failed, the channel was broken.');
+        Mutex::unlock('residual');
     }
 
     private function setChannelWithResidualErrorCode(string $key): Channel

@@ -20,6 +20,7 @@ use Hyperf\Engine\Coroutine;
 use Hyperf\Tracer\Exception\ConnectionClosedException;
 use longlang\phpkafka\Producer\Producer;
 use longlang\phpkafka\Producer\ProducerConfig;
+use RuntimeException;
 use Throwable;
 use Zipkin\Reporters\Http\ClientFactory;
 
@@ -58,7 +59,10 @@ class KafkaClientFactory implements ClientFactory
                     throw $e;
                 }
             })) {
-                throw new ConnectionClosedException('Connection closed.');
+                if ($chan->isClosing()) {
+                    throw new ConnectionClosedException('Connection closed.');
+                }
+                throw new RuntimeException('Push payload to the channel failed.');
             }
         };
     }
