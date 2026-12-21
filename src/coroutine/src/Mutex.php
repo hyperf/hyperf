@@ -28,20 +28,14 @@ class Mutex
         }
 
         $channel = static::$channels[$key];
-        $channel->push(1, $timeout);
-        if ($channel->isTimeout() || $channel->isClosing()) {
-            return false;
-        }
-
-        return true;
+        return $channel->push(1, $timeout);
     }
 
     public static function unlock(string $key, float $timeout = 5): bool
     {
         if (isset(static::$channels[$key])) {
             $channel = static::$channels[$key];
-            $channel->pop($timeout);
-            if ($channel->isTimeout()) {
+            if ($channel->pop($timeout) === false && $channel->isTimeout()) {
                 // unlock more than once
                 return false;
             }

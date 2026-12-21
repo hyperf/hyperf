@@ -76,8 +76,7 @@ class Client implements ClientInterface
         $this->loop();
 
         if ($this->wait->isAvailable()) {
-            $this->wait->pop($this->settings['timeout']);
-            if ($this->wait->isTimeout()) {
+            if ($this->wait->pop($this->settings['timeout']) === false && $this->wait->isTimeout()) {
                 throw new TimeoutException('Connect timeout.');
             }
         }
@@ -106,12 +105,14 @@ class Client implements ClientInterface
         }
 
         $response = $chan->pop($timeout ?? $this->settings['timeout']);
-        if ($chan->isClosing()) {
-            throw new ClientClosedException('Recv chan closed.');
-        }
+        if ($response === false) {
+            if ($chan->isClosing()) {
+                throw new ClientClosedException('Recv chan closed.');
+            }
 
-        if ($chan->isTimeout()) {
-            throw new TimeoutException('Recv timeout.');
+            if ($chan->isTimeout()) {
+                throw new TimeoutException('Recv timeout.');
+            }
         }
 
         return $response;

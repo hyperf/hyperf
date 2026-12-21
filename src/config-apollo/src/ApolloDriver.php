@@ -73,7 +73,7 @@ class ApolloDriver extends AbstractDriver
             while (true) {
                 try {
                     $namespaces = $channel->pop();
-                    if (! $namespaces && $channel->isClosing()) {
+                    if ($namespaces === false && $channel->isClosing()) {
                         break;
                     }
                     $config = $this->client->parallelPull($namespaces);

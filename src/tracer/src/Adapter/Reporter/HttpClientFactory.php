@@ -40,7 +40,7 @@ class HttpClientFactory implements ClientFactoryInterface
             $chan = $this->chan;
             $clientFactory = $this->clientFactory;
 
-            $chan->push(static function () use ($payload, $options, $clientFactory) {
+            if (! $chan->push(static function () use ($payload, $options, $clientFactory) {
                 $url = $options['endpoint_url'];
                 unset($options['endpoint_url']);
                 $client = $clientFactory->create($options);
@@ -63,9 +63,7 @@ class HttpClientFactory implements ClientFactoryInterface
                         sprintf('Reporting of spans failed, status code %d', $statusCode)
                     );
                 }
-            });
-
-            if ($chan->isClosing()) {
+            })) {
                 throw new RuntimeException('Connection closed.');
             }
         };

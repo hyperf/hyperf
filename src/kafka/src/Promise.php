@@ -47,12 +47,16 @@ class Promise
      */
     public function wait(): void
     {
-        if ($e = $this->chan->pop($this->timeout)) {
-            throw $e;
+        $e = $this->chan->pop($this->timeout);
+        if ($e === false) {
+            if ($this->chan->isTimeout()) {
+                throw new TimeoutException('Kafka send timeout.');
+            }
+            return;
         }
 
-        if ($this->chan->isTimeout()) {
-            throw new TimeoutException('Kafka send timeout.');
+        if ($e) {
+            throw $e;
         }
     }
 }

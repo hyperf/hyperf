@@ -53,7 +53,7 @@ class Producer
         $this->loop();
         $promise = new Promise($this->timeout);
         $chan = $this->chan;
-        $chan->push(function () use ($topic, $key, $value, $headers, $partitionIndex, $promise) {
+        if (! $chan->push(function () use ($topic, $key, $value, $headers, $partitionIndex, $promise) {
             try {
                 $this->producer->send($topic, $value, $key, $headers, $partitionIndex);
                 $promise->close();
@@ -61,8 +61,7 @@ class Producer
                 $promise->push($e);
                 throw $e;
             }
-        });
-        if ($chan->isClosing()) {
+        })) {
             throw new ConnectionClosedException('Connection closed.');
         }
         return $promise;
@@ -86,7 +85,7 @@ class Producer
         $this->loop();
         $promise = new Promise($this->timeout);
         $chan = $this->chan;
-        $chan->push(function () use ($messages, $promise) {
+        if (! $chan->push(function () use ($messages, $promise) {
             try {
                 $this->producer->sendBatch($messages);
                 $promise->close();
@@ -94,8 +93,7 @@ class Producer
                 $promise->push($e);
                 throw $e;
             }
-        });
-        if ($chan->isClosing()) {
+        })) {
             throw new ConnectionClosedException('Connection closed.');
         }
         return $promise;

@@ -32,8 +32,7 @@ class Coordinator
      */
     public function yield($timeout = -1): bool
     {
-        $this->channel->pop((float) $timeout);
-        return $this->channel->isClosing();
+        return $this->channel->pop((float) $timeout) === false && $this->channel->isClosing();
     }
 
     public function isClosing(): bool
