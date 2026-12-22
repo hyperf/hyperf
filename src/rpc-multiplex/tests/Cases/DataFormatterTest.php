@@ -39,6 +39,7 @@ class DataFormatterTest extends AbstractTestCase
             $this->assertSame('Not Found.', $exception->getMessage());
             $this->assertSame(404, $exception->getCode());
             $this->assertSame([], $exception->getThrowable());
+            $this->assertSame('', $exception->getThrowableClassName());
         }
     }
 
