@@ -46,6 +46,21 @@ class CallerTest extends TestCase
         $this->assertSame(2, $id);
     }
 
+    public function testCallerWithFalse()
+    {
+        $caller = new Caller(static function () {
+            return false;
+        });
+
+        $this->assertFalse($caller->call(static function ($instance) {
+            return $instance;
+        }));
+
+        $this->assertFalse($caller->call(static function ($instance) {
+            return $instance;
+        }));
+    }
+
     public function testCaller()
     {
         $obj = new stdClass();

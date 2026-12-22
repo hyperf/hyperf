@@ -21,6 +21,7 @@ use Hyperf\Coroutine\Coroutine;
 use Hyperf\Engine\Channel;
 use Psr\Container\ContainerInterface;
 use Psr\Http\Message\ResponseInterface;
+use RuntimeException;
 use Throwable;
 
 use function Hyperf\Support\retry;
@@ -73,8 +74,14 @@ class ApolloDriver extends AbstractDriver
             while (true) {
                 try {
                     $namespaces = $channel->pop();
-                    if (! $namespaces && $channel->isClosing()) {
-                        break;
+                    if ($namespaces === false) {
+                        if ($channel->isClosing()) {
+                            break;
+                        }
+                        if ($channel->isTimeout()) {
+                            continue;
+                        }
+                        throw new RuntimeException('Pop namespaces failed, unknown channel error.');
                     }
                     $config = $this->client->parallelPull($namespaces);
                     if ($this->configChanged($config, $prevConfig)) {
