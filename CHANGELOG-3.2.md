@@ -12,6 +12,7 @@
 - [#7862](https://github.com/hyperf/hyperf/pull/7862) Fixed bug that gRPC clients with different `client_count` in the same coroutine share the selected connection index, which caused `Undefined array key` and `Call to a member function isRunning() on null` errors, by keeping the selection per client instance.
 - [#7863](https://github.com/hyperf/hyperf/pull/7863) Fixed operator confusion in database query helpers and quadratic validation paths.
 - [#7870](https://github.com/hyperf/hyperf/pull/7870) Fixed bug that `hyperf/rpc-multiplex` clients threw a `TypeError` instead of `Hyperf\RpcClient\Exception\RequestException` when the server returned an error without exception data, such as `Not Found.` for an unknown path.
+- [#7873](https://github.com/hyperf/hyperf/pull/7873) Fixed bug that `Hyperf\Engine\Channel` and `Swoole\Coroutine\Channel` consumers could misread a stale `errCode` left by a previous timed-out or closed `pop()`/`push()`, because newer Swoole versions no longer reset it after success. `Mutex`, `Coordinator`, `Caller`, `Waiter`, `http2-client`, `amqp`, `kafka`, `tracer`, `grpc-client` and `config-apollo` now check the return value of `pop()`/`push()` first and only inspect `isClosing()`/`isTimeout()` right after a failure. `Caller` and `Waiter` treat a `false` return that is neither closed nor timed out as valid data, because their channels may legitimately carry `false`; the other consumers report an unknown channel error instead of silently treating it as success or timeout.
 
 # v3.2.8 - 2026-12-10
 
