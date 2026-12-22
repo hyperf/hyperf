@@ -58,11 +58,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Upgrade
+      - name: Update Package Lists
         run: |
           sudo apt-get clean
           sudo apt-get update
-          sudo apt-get upgrade -f
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
