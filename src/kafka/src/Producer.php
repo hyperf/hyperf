@@ -18,6 +18,7 @@ use Hyperf\Coordinator\CoordinatorManager;
 use Hyperf\Coroutine\Coroutine;
 use Hyperf\Engine\Channel;
 use Hyperf\Kafka\Exception\ConnectionClosedException;
+use Hyperf\Kafka\Exception\KafkaException;
 use Hyperf\Kafka\Exception\TimeoutException;
 use longlang\phpkafka\Broker;
 use longlang\phpkafka\Producer\ProduceMessage;
@@ -53,7 +54,7 @@ class Producer
         $this->loop();
         $promise = new Promise($this->timeout);
         $chan = $this->chan;
-        $chan->push(function () use ($topic, $key, $value, $headers, $partitionIndex, $promise) {
+        if (! $chan->push(function () use ($topic, $key, $value, $headers, $partitionIndex, $promise) {
             try {
                 $this->producer->send($topic, $value, $key, $headers, $partitionIndex);
                 $promise->close();
@@ -61,9 +62,11 @@ class Producer
                 $promise->push($e);
                 throw $e;
             }
-        });
-        if ($chan->isClosing()) {
-            throw new ConnectionClosedException('Connection closed.');
+        })) {
+            if ($chan->isClosing()) {
+                throw new ConnectionClosedException('Connection closed.');
+            }
+            throw new KafkaException('Push message to the send channel failed.');
         }
         return $promise;
     }
@@ -86,7 +89,7 @@ class Producer
         $this->loop();
         $promise = new Promise($this->timeout);
         $chan = $this->chan;
-        $chan->push(function () use ($messages, $promise) {
+        if (! $chan->push(function () use ($messages, $promise) {
             try {
                 $this->producer->sendBatch($messages);
                 $promise->close();
@@ -94,9 +97,11 @@ class Producer
                 $promise->push($e);
                 throw $e;
             }
-        });
-        if ($chan->isClosing()) {
-            throw new ConnectionClosedException('Connection closed.');
+        })) {
+            if ($chan->isClosing()) {
+                throw new ConnectionClosedException('Connection closed.');
+            }
+            throw new KafkaException('Push messages to the send channel failed.');
         }
         return $promise;
     }
