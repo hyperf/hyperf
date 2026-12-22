@@ -26,6 +26,10 @@ class Config
 
     protected ?string $accessSecret = null;
 
+    protected ?string $ramRoleName = null;
+
+    protected ?string $stsToken = null;
+
     protected string $host = '127.0.0.1';
 
     protected int $port = 8848;
@@ -53,6 +57,8 @@ class Config
             'password' => 'string',
             'access_key' => 'string',
             'access_secret' => 'string',
+            'ram_role_name' => 'string',
+            'sts_token' => 'string',
             'guzzle_config' => 'array',
             'host' => 'string',
             'port' => 'int',
@@ -67,6 +73,8 @@ class Config
         isset($config['password']) && $this->password = (string) $config['password'];
         isset($config['access_key']) && $this->accessKey = (string) $config['access_key'];
         isset($config['access_secret']) && $this->accessSecret = (string) $config['access_secret'];
+        isset($config['ram_role_name']) && $this->ramRoleName = (string) $config['ram_role_name'];
+        isset($config['sts_token']) && $this->stsToken = (string) $config['sts_token'];
         isset($config['guzzle_config']) && $this->guzzleConfig = (array) $config['guzzle_config'];
         isset($config['host']) && $this->host = (string) $config['host'];
         isset($config['port']) && $this->port = (int) $config['port'];
@@ -98,6 +106,16 @@ class Config
     public function getAccessSecret(): ?string
     {
         return $this->accessSecret;
+    }
+
+    public function getRamRoleName(): ?string
+    {
+        return $this->ramRoleName;
+    }
+
+    public function getStsToken(): ?string
+    {
+        return $this->stsToken;
     }
 
     public function getGuzzleConfig(): array

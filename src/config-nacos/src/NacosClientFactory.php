@@ -40,6 +40,8 @@ class NacosClientFactory
             'password' => $options['password'] ?? null,
             'access_key' => $options['access_key'] ?? null,
             'access_secret' => $options['access_secret'] ?? null,
+            'ram_role_name' => $options['ram_role_name'] ?? null,
+            'sts_token' => $options['sts_token'] ?? null,
             'guzzle_config' => $options['guzzle']['config'] ?? null,
             'host' => $options['host'] ?? null,
             'port' => $options['port'] ?? null,
