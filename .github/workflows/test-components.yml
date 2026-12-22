@@ -262,7 +262,7 @@ jobs:
           composer remove elasticsearch/elasticsearch --dev -W
           composer remove guzzlehttp/guzzle --dev -W
           composer remove jcchavezs/zipkin-opentracing -W --dev
-          composer require "psr/http-message:${{ matrix.version }}" -W
+          composer require "psr/http-message:${{ matrix.version }}" --no-update
           composer update -oW
       - name: Run Test Cases
         run: |
