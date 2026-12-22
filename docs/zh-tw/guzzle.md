@@ -137,6 +137,29 @@ $client = make(Client::class, [
 ]);
 ```
 
+## 大檔案上傳
+
+當請求體是由 `fopen()` 開啟的檔案流，且檔案大小不小於 1MB 時，`CoroutineHandler` 和 `PoolHandler` 會交由 Swoole 流式讀取檔案併發送：請求攜帶 `Content-Length`（不使用 `Transfer-Encoding: chunked`），不會把整個檔案讀入 PHP 記憶體。
+
+```php
+<?php
+use GuzzleHttp\Client;
+use Hyperf\Guzzle\HandlerStackFactory;
+
+$client = new Client([
+    'handler' => (new HandlerStackFactory())->create(),
+    'base_uri' => 'http://127.0.0.1:9501',
+]);
+
+$response = $client->put('/api/database/table/_stream_load', [
+    'body' => fopen($file, 'rb'),
+]);
+```
+
+- 需要 Swoole 支援 `setData($resource, $length)`（6.3 及以上）；否則自動回退到原有方式，行為不變；
+- 檔案始終從開頭髮送，與 Guzzle 的 cURL handler 及回退路徑一致；原 PSR-7 流不會被關閉，redirect/retry 仍可 `rewind()`；
+- 僅支援 `GuzzleHttp\Psr7\Stream`（例如 `fopen()` 的返回值）；`LazyOpenStream`、`MultipartStream`、`CachingStream`、`LimitStream` 等裝飾器流不會走流式路徑。
+
 ## 使用 `ClassMap` 替換 `GuzzleHttp\Client`
 
 如果第三方元件並沒有提供可以替換 `Handler` 的介面，我們也可以透過 `ClassMap` 功能，直接替換 `Client` 來達到將客戶端協程化的目的。

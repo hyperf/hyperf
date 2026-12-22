@@ -86,12 +86,14 @@ class AMQPConnection extends AbstractConnection
     {
         $this->loop();
 
-        $this->chan->push($data, 5);
-        if ($this->chan->isClosing()) {
-            throw new SendChannelClosedException('Writing data failed, because send channel closed.');
-        }
-        if ($this->chan->isTimeout()) {
-            throw new SendChannelTimeoutException('Writing data failed, because send channel timeout.');
+        if (! $this->chan->push($data, 5)) {
+            if ($this->chan->isClosing()) {
+                throw new SendChannelClosedException('Writing data failed, because send channel closed.');
+            }
+            if ($this->chan->isTimeout()) {
+                throw new SendChannelTimeoutException('Writing data failed, because send channel timeout.');
+            }
+            throw new LoopBrokenException('Writing data failed, because the send channel was broken.');
         }
     }
 
@@ -213,11 +215,17 @@ class AMQPConnection extends AbstractConnection
             try {
                 while (true) {
                     $data = $this->chan->pop(-1);
-                    if ($this->chan->isClosing()) {
-                        throw new SendChannelClosedException('Write failed, because send channel closed.');
+                    if ($data === false) {
+                        if ($this->chan->isClosing()) {
+                            throw new SendChannelClosedException('Write failed, because send channel closed.');
+                        }
+                        if ($this->chan->isTimeout()) {
+                            throw new LoopBrokenException('Write failed, because send channel timeout.');
+                        }
+                        throw new LoopBrokenException('Push channel broken or write empty string for connection.');
                     }
 
-                    if ($data === false || $data === '') {
+                    if ($data === '') {
                         throw new LoopBrokenException('Push channel broken or write empty string for connection.');
                     }
 
@@ -269,12 +277,13 @@ class AMQPConnection extends AbstractConnection
 
         $data = $chan->pop($timeout ?: -1);
         if ($data === false) {
-            if ($chan->isTimeout()) {
-                throw new AMQPTimeoutException('Timeout waiting on channel');
-            }
             if ($chan->isClosing()) {
                 throw new ChannelClosedException('Wait channel was closed.');
             }
+            if ($chan->isTimeout()) {
+                throw new AMQPTimeoutException('Timeout waiting on channel');
+            }
+            throw new AMQPRuntimeException('Wait channel failed, unknown channel error.');
         }
 
         return $data;

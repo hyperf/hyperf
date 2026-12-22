@@ -84,7 +84,7 @@ class DataFormatter implements DataFormatterInterface, DataFetcherInterface
             throw new RequestException(
                 $data[Constant::ERROR][Constant::MESSAGE] ?? 'Invalid error message',
                 $data[Constant::ERROR][Constant::CODE] ?? 0,
-                $data[Constant::ERROR][Constant::DATA],
+                $data[Constant::ERROR][Constant::DATA] ?? [],
             );
         }
 

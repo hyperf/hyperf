@@ -53,6 +53,6 @@ class RequestException extends RuntimeException
 
     public function getThrowableClassName(): string
     {
-        return strval($this->throwable['class']);
+        return strval($this->throwable['class'] ?? '');
     }
 }
