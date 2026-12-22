@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Hyperf\Coordinator;
 
 use Hyperf\Engine\Channel;
+use RuntimeException;
 
 class Coordinator
 {
@@ -32,7 +33,19 @@ class Coordinator
      */
     public function yield($timeout = -1): bool
     {
-        $this->channel->pop((float) $timeout);
+        $result = $this->channel->pop((float) $timeout);
+        if ($result === false) {
+            if ($this->channel->isClosing()) {
+                return true;
+            }
+
+            if ($this->channel->isTimeout()) {
+                return false;
+            }
+
+            throw new RuntimeException('Yield failed, the coordinator channel was broken.');
+        }
+
         return $this->channel->isClosing();
     }
 

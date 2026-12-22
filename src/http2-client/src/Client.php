@@ -76,9 +76,13 @@ class Client implements ClientInterface
         $this->loop();
 
         if ($this->wait->isAvailable()) {
-            $this->wait->pop($this->settings['timeout']);
-            if ($this->wait->isTimeout()) {
-                throw new TimeoutException('Connect timeout.');
+            $result = $this->wait->pop($this->settings['timeout']);
+            if ($result === false && ! $this->wait->isClosing()) {
+                if ($this->wait->isTimeout()) {
+                    throw new TimeoutException('Connect timeout.');
+                }
+
+                throw new TimeoutException('Connect failed, unknown channel error.');
             }
         }
 
@@ -106,12 +110,16 @@ class Client implements ClientInterface
         }
 
         $response = $chan->pop($timeout ?? $this->settings['timeout']);
-        if ($chan->isClosing()) {
-            throw new ClientClosedException('Recv chan closed.');
-        }
+        if ($response === false) {
+            if ($chan->isClosing()) {
+                throw new ClientClosedException('Recv chan closed.');
+            }
 
-        if ($chan->isTimeout()) {
-            throw new TimeoutException('Recv timeout.');
+            if ($chan->isTimeout()) {
+                throw new TimeoutException('Recv timeout.');
+            }
+
+            throw new TimeoutException('Recv failed, unknown channel error.');
         }
 
         return $response;
