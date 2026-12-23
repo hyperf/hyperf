@@ -262,7 +262,7 @@ jobs:
           composer remove elasticsearch/elasticsearch --dev -W
           composer remove guzzlehttp/guzzle --dev -W
           composer remove jcchavezs/zipkin-opentracing -W --dev
-          composer require "psr/http-message:${{ matrix.version }}" -W
+          composer require "psr/http-message:${{ matrix.version }}" --no-update
           composer update -oW
       - name: Run Test Cases
         run: |
@@ -354,6 +354,11 @@ jobs:
       matrix:
         php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         redis: [ 'redis', 'redis-5.3.7' ]
+        exclude:
+          - php-version: '8.5'
+            redis: 'redis-5.3.7'
+          - php-version: '8.4'
+            redis: 'redis-5.3.7'
       max-parallel: 2
       fail-fast: false
     steps:
