@@ -118,6 +118,19 @@ class IONamespaceTest extends AbstractTestCase
         $this->assertTrue(true);
     }
 
+    public function testDismiss()
+    {
+        $sender = Mockery::spy(Sender::class);
+        $sidProvider = new LocalSidProvider();
+        $io = new BaseNamespace($sender, $sidProvider);
+        $io->getAdapter()->add('1', 'room');
+        $io->getAdapter()->add('2', 'another_room');
+        $io->dismiss('room');
+        $sender->shouldHaveReceived('pushFrame')->once();
+        $sender->shouldHaveReceived('pushFrame')->with(1, Mockery::any());
+        $this->assertTrue(true);
+    }
+
     public function testRenewInAllNamespaces()
     {
         $container = ApplicationContext::getContainer();
