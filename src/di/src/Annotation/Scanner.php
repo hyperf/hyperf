@@ -21,6 +21,8 @@ use Hyperf\Di\ScanHandler\ScanHandlerInterface;
 use Hyperf\Support\Composer;
 use Hyperf\Support\Filesystem\Filesystem;
 use ReflectionClass;
+use RuntimeException;
+use Throwable;
 
 class Scanner
 {
@@ -206,7 +208,19 @@ class Scanner
             $this->filesystem->makeDirectory($dir, 0755, true);
         }
 
-        $this->filesystem->put($path, $data);
+        // Keep the previous cache readable until the complete file is ready.
+        $tempPath = $path . '.' . bin2hex(random_bytes(8)) . '.tmp';
+        try {
+            if ($this->filesystem->put($tempPath, $data) !== strlen($data)) {
+                throw new RuntimeException(sprintf('Failed to write scan cache %s.', $path));
+            }
+            if (! $this->filesystem->move($tempPath, $path)) {
+                throw new RuntimeException(sprintf('Failed to replace scan cache %s.', $path));
+            }
+        } catch (Throwable $e) {
+            $this->filesystem->delete($tempPath);
+            throw $e;
+        }
     }
 
     /**

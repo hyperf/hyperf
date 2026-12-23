@@ -33,8 +33,11 @@ use HyperfTest\Di\Stub\Collect\Annotation\PropertyAnnotation;
 use HyperfTest\Di\Stub\Collect\Foo;
 use Mockery;
 use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
+use ReflectionMethod;
+use RuntimeException;
 
 /**
  * @internal
@@ -48,6 +51,64 @@ class ScannerTest extends TestCase
         Mockery::close();
         ReflectionManager::clear();
         (fn () => self::$classLoader = null)->call(new Composer());
+    }
+
+    public function testPutCachePreservesTheSnapshotOfAnOpenReader(): void
+    {
+        $scanner = new Scanner(new ScanConfig(false, '/'), new NullScanHandler());
+        $putCache = new ReflectionMethod($scanner, 'putCache');
+        $dir = sys_get_temp_dir() . '/hyperf-scan-' . bin2hex(random_bytes(8));
+        $path = $dir . '/scan.cache';
+        $old = serialize([[], ['Foo' => 'old.php'], []]);
+        $new = serialize([[], ['Foo' => 'new.php'], []]);
+
+        try {
+            $putCache->invoke($scanner, $path, $old);
+            $reader = fopen($path, 'rb');
+            $putCache->invoke($scanner, $path, $new);
+
+            $this->assertSame($old, stream_get_contents($reader));
+            $this->assertSame($new, file_get_contents($path));
+            $this->assertSame(0666 & ~umask(), fileperms($path) & 0777);
+        } finally {
+            if (isset($reader) && is_resource($reader)) {
+                fclose($reader);
+            }
+            (new Filesystem())->deleteDirectory($dir);
+        }
+    }
+
+    #[TestWith(['put'])]
+    #[TestWith(['move'])]
+    public function testPutCacheKeepsThePreviousFileOnFailure(string $operation): void
+    {
+        $scanner = new Scanner(new ScanConfig(false, '/'), new NullScanHandler());
+        $ref = new ReflectionClass($scanner);
+        $filesystem = Mockery::mock(Filesystem::class)->makePartial();
+        $ref->getProperty('filesystem')->setValue($scanner, $filesystem);
+        if ($operation === 'put') {
+            $filesystem->shouldReceive('put')->andReturnUsing(static fn ($path, $data) => file_put_contents($path, substr($data, 0, 1)));
+        } else {
+            $filesystem->shouldReceive('move')->andReturnFalse();
+        }
+
+        $dir = sys_get_temp_dir() . '/hyperf-scan-' . bin2hex(random_bytes(8));
+        $path = $dir . '/scan.cache';
+        mkdir($dir);
+        file_put_contents($path, 'old');
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage($path);
+            try {
+                $ref->getMethod('putCache')->invoke($scanner, $path, 'new');
+            } finally {
+                $this->assertSame('old', file_get_contents($path));
+                $this->assertSame(['.', '..', 'scan.cache'], scandir($dir));
+            }
+        } finally {
+            $filesystem->deleteDirectory($dir);
+        }
     }
 
     public function testGetChangedAspects()
