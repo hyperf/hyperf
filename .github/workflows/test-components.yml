@@ -14,7 +14,7 @@ on:
   schedule:
     - cron: '0 2 * * *'
 env:
-  SW_VERSION: 'v6.1.7'
+  SWOOLE_VERSION: '6.3.2'
 jobs:
   crontab:
     name: Test for Crontab
@@ -23,7 +23,7 @@ jobs:
       PHP_VERSION: ${{ matrix.php-version }}
     strategy:
       matrix:
-        php-version: [ '8.4', '8.3', '8.2' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         carbon-version: [ '^2.0', '^3.0' ]
       max-parallel: 2
       fail-fast: false
@@ -35,7 +35,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: redis, pdo, pdo_mysql, bcmath, swoole
+          extensions: redis, pdo, pdo_mysql, bcmath, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
       - name: Setup Swoole
@@ -55,7 +55,7 @@ jobs:
       PHP_VERSION: ${{ matrix.php-version }}
     strategy:
       matrix:
-        php-version: [ '8.4', '8.3', '8.2' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         mysql-version: [ '5.7', '8.0', '8.4' ]
       max-parallel: 2
       fail-fast: false
@@ -67,7 +67,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: redis, pdo, pdo_mysql, bcmath, swoole
+          extensions: redis, pdo, pdo_mysql, bcmath, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
       - name: Setup Swoole
@@ -97,7 +97,7 @@ jobs:
     strategy:
       matrix:
         version: [ '^1.0', '^2.0', '^3.0' ]
-        php-version: [ '8.4', '8.3', '8.2' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
       max-parallel: 2
       fail-fast: false
     steps:
@@ -108,7 +108,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: swoole
+          extensions: swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
       - name: Setup Swoole
         run: ./.travis/swoole.install.sh
@@ -158,7 +158,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: redis, swoole
+          extensions: redis, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=0, phar.readonly='Off'
           coverage: none
       - name: Setup Swoole
@@ -198,7 +198,7 @@ jobs:
       PHP_VERSION: ${{ matrix.php-version }}
     strategy:
       matrix:
-        php-version: [ '8.4', '8.3', '8.2' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         version: [ '^1.0', '^2.0' ]
       max-parallel: 6
       fail-fast: false
@@ -210,7 +210,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: swoole
+          extensions: swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=0
           coverage: none
       - name: Setup Swoole
@@ -233,7 +233,7 @@ jobs:
       PHP_VERSION: ${{ matrix.php-version }}
     strategy:
       matrix:
-        php-version: [ '8.4', '8.3', '8.2' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         version: [ '^1.0', '^2.0' ]
       max-parallel: 6
       fail-fast: false
@@ -245,7 +245,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: swoole
+          extensions: swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=0
           coverage: none
       - name: Setup Swoole
@@ -262,7 +262,7 @@ jobs:
           composer remove elasticsearch/elasticsearch --dev -W
           composer remove guzzlehttp/guzzle --dev -W
           composer remove jcchavezs/zipkin-opentracing -W --dev
-          composer require "psr/http-message:${{ matrix.version }}" -W
+          composer require "psr/http-message:${{ matrix.version }}" --no-update
           composer update -oW
       - name: Run Test Cases
         run: |
@@ -276,7 +276,7 @@ jobs:
       PHP_VERSION: ${{ matrix.php-version }}
     strategy:
       matrix:
-        php-version: [ '8.4', '8.3', '8.2' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         log-version: [ '^2.0', '^3.0' ]
       max-parallel: 5
       fail-fast: false
@@ -288,7 +288,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: swoole
+          extensions: swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=0
           coverage: none
       - name: Setup Swoole
@@ -310,7 +310,7 @@ jobs:
       PHP_VERSION: ${{ matrix.php-version }}
     strategy:
       matrix:
-        php-version: [ '8.4', '8.3', '8.2' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         psr-version: [ '^1.0', '^2.0', '^3.0' ]
       max-parallel: 3
       fail-fast: false
@@ -323,7 +323,7 @@ jobs:
           php-version: ${{ matrix.php-version }}
           tools: phpize
           ini-values: opcache.enable_cli=0
-          extensions: redis, pdo, pdo_mysql, bcmath, swoole
+          extensions: redis, pdo, pdo_mysql, bcmath, swoole-${{ env.SWOOLE_VERSION }}
           coverage: none
       - name: Setup Swoole
         run: ./.travis/swoole.install.sh
@@ -352,8 +352,13 @@ jobs:
       PHP_VERSION: ${{ matrix.php-version }}
     strategy:
       matrix:
-        php-version: [ '8.4', '8.3', '8.2' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         redis: [ 'redis', 'redis-5.3.7' ]
+        exclude:
+          - php-version: '8.5'
+            redis: 'redis-5.3.7'
+          - php-version: '8.4'
+            redis: 'redis-5.3.7'
       max-parallel: 2
       fail-fast: false
     steps:
@@ -364,9 +369,14 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: ${{ matrix.redis }}, swoole
+          extensions: ${{ matrix.redis }}, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
+      - name: Verify Redis extension version
+        if: matrix.redis != 'redis'
+        run: |
+          php --ri redis
+          test "redis-$(php -r 'echo phpversion("redis");')" = "${{ matrix.redis }}"
       - name: Setup Swoole
         run: ./.travis/swoole.install.sh
       - name: Setup Packages
@@ -386,7 +396,7 @@ jobs:
       PHP_VERSION: ${{ matrix.php-version }}
     strategy:
       matrix:
-        php-version: [ '8.4', '8.3', '8.2' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         symfony-version: [ '^6.0', '^7.0' ]
       max-parallel: 2
       fail-fast: false
@@ -398,7 +408,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: ${{ matrix.redis }}, swoole
+          extensions: redis, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
       - name: Setup Swoole
@@ -437,7 +447,7 @@ jobs:
       PHP_VERSION: ${{ matrix.php-version }}
     strategy:
       matrix:
-        php-version: [ '8.4', '8.3', '8.2', '8.5' ]
+        php-version: [ '8.5', '8.4', '8.3', '8.2' ]
         swagger-version: [ '^4.6', '^6.0' ]
       max-parallel: 2
       fail-fast: false
@@ -449,7 +459,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: redis, pdo, pdo_mysql, bcmath, swoole
+          extensions: redis, pdo, pdo_mysql, bcmath, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
       - name: Setup Swoole
