@@ -94,7 +94,7 @@ class BaseNamespace implements NamespaceInterface
         $encoder = ApplicationContext::getContainer()->get(Encoder::class);
         $this->adapter->broadcast(
             Engine::MESSAGE . $encoder->encode($closePacket),
-            ['room' => $roomId, 'flag' => ['close' => true]]
+            ['rooms' => [$roomId], 'flag' => ['close' => true]]
         );
     }
 }
