@@ -47,8 +47,15 @@ jobs:
     strategy:
       matrix:
         os: [ ubuntu-latest ]
-        php-version: [ "8.4", "8.3", "8.2" ]
-        sw-version: [ "master", "v6.2.2", '6.1', 'v6.1.7', "v6.0.2" ]
+        php-version: [ "8.5", "8.4", "8.3", "8.2" ]
+        sw-version: [ "master", "v6.3.2", "v6.2.7", "6.1", "v6.1.14", "v6.0.2" ]
+        exclude:
+          - php-version: "8.5"
+            sw-version: "6.1"
+          - php-version: "8.5"
+            sw-version: "v6.1.14"
+          - php-version: "8.5"
+            sw-version: "v6.0.2"
       max-parallel: 20
       fail-fast: false
     env:
