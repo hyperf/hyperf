@@ -1,9 +1,5 @@
 # v3.2.10 - TBD
 
-## Fixed
-
-- [#7395](https://github.com/hyperf/hyperf/issues/7395) Fixed a race condition in `hyperf/di` that could cause concurrent commands to read an incomplete annotation scan cache and fail during startup.
-
 # v3.2.9 - 2026-12-22
 
 ## Added
