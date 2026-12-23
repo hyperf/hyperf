@@ -1,5 +1,9 @@
 # v3.2.10 - TBD
 
+## Fixed
+
+- [#7865](https://github.com/hyperf/hyperf/pull/7865) Fixed bug that `Hyperf\Rpn\Calculator::toRPNExpression()` grouped `*` and `/` from right to left, so `8 / 4 / 2` was converted to `8 4 2 / /` and calculated as `4` instead of `1`.
+
 # v3.2.9 - 2026-12-22
 
 ## Added
