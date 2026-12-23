@@ -14,7 +14,7 @@ on:
   schedule:
     - cron: '0 2 * * *'
 env:
-  SW_VERSION: 'v6.3.2'
+  SWOOLE_VERSION: '6.3.2'
 jobs:
   crontab:
     name: Test for Crontab
@@ -35,7 +35,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: redis, pdo, pdo_mysql, bcmath, swoole
+          extensions: redis, pdo, pdo_mysql, bcmath, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
       - name: Setup Swoole
@@ -67,7 +67,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: redis, pdo, pdo_mysql, bcmath, swoole
+          extensions: redis, pdo, pdo_mysql, bcmath, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
       - name: Setup Swoole
@@ -108,7 +108,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: swoole
+          extensions: swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
       - name: Setup Swoole
         run: ./.travis/swoole.install.sh
@@ -158,7 +158,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: redis, swoole
+          extensions: redis, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=0, phar.readonly='Off'
           coverage: none
       - name: Setup Swoole
@@ -210,7 +210,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: swoole
+          extensions: swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=0
           coverage: none
       - name: Setup Swoole
@@ -245,7 +245,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: swoole
+          extensions: swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=0
           coverage: none
       - name: Setup Swoole
@@ -288,7 +288,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: swoole
+          extensions: swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=0
           coverage: none
       - name: Setup Swoole
@@ -323,7 +323,7 @@ jobs:
           php-version: ${{ matrix.php-version }}
           tools: phpize
           ini-values: opcache.enable_cli=0
-          extensions: redis, pdo, pdo_mysql, bcmath, swoole
+          extensions: redis, pdo, pdo_mysql, bcmath, swoole-${{ env.SWOOLE_VERSION }}
           coverage: none
       - name: Setup Swoole
         run: ./.travis/swoole.install.sh
@@ -369,7 +369,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: ${{ matrix.redis }}, swoole
+          extensions: ${{ matrix.redis }}, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
       - name: Verify Redis extension version
@@ -408,7 +408,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: redis, swoole
+          extensions: redis, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
       - name: Setup Swoole
@@ -459,7 +459,7 @@ jobs:
         with:
           php-version: ${{ matrix.php-version }}
           tools: phpize
-          extensions: redis, pdo, pdo_mysql, bcmath, swoole
+          extensions: redis, pdo, pdo_mysql, bcmath, swoole-${{ env.SWOOLE_VERSION }}
           ini-values: opcache.enable_cli=1
           coverage: none
       - name: Setup Swoole
