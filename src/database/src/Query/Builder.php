@@ -777,6 +777,57 @@ class Builder
     }
 
     /**
+     * Add a "where like" clause to the query.
+     *
+     * @param string $column
+     * @param mixed $value
+     * @param string $boolean
+     * @param bool $not
+     * @return $this
+     */
+    public function whereLike($column, $value, $boolean = 'and', $not = false)
+    {
+        return $this->where($column, $not ? 'not like' : 'like', $value, $boolean);
+    }
+
+    /**
+     * Add an "or where like" clause to the query.
+     *
+     * @param string $column
+     * @param mixed $value
+     * @return $this
+     */
+    public function orWhereLike($column, $value)
+    {
+        return $this->whereLike($column, $value, 'or');
+    }
+
+    /**
+     * Add a "where not like" clause to the query.
+     *
+     * @param string $column
+     * @param mixed $value
+     * @param string $boolean
+     * @return $this
+     */
+    public function whereNotLike($column, $value, $boolean = 'and')
+    {
+        return $this->whereLike($column, $value, $boolean, true);
+    }
+
+    /**
+     * Add an "or where not like" clause to the query.
+     *
+     * @param string $column
+     * @param mixed $value
+     * @return $this
+     */
+    public function orWhereNotLike($column, $value)
+    {
+        return $this->whereNotLike($column, $value, 'or');
+    }
+
+    /**
      * Add a "where" clause comparing two columns to the query.
      *
      * @param array|string $first
