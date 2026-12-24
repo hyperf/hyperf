@@ -304,7 +304,6 @@ class StreamHandlerTest extends TestCase
                 $handler = new StreamHandler($file);
 
                 $method = new ReflectionMethod(StreamHandler::class, 'createDir');
-                $method->setAccessible(true);
 
                 $fn = fn () => $method->invoke($handler, $file);
 
