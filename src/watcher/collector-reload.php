@@ -30,5 +30,10 @@ require BASE_PATH . '/vendor/autoload.php';
 
 use Hyperf\Watcher\Process;
 
+if (! isset($argv[1])) {
+    fwrite(STDERR, 'Usage: php collector-reload.php <file>' . PHP_EOL);
+    exit(1);
+}
+
 $process = new Process($argv[1]);
 $process();

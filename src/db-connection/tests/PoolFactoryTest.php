@@ -41,7 +41,6 @@ class PoolFactoryTest extends TestCase
         // Use reflection to check the pools array
         $reflection = new ReflectionClass($factory);
         $poolsProperty = $reflection->getProperty('pools');
-        $poolsProperty->setAccessible(true);
         $pools = $poolsProperty->getValue($factory);
 
         $this->assertCount(1, $pools);
