@@ -123,16 +123,19 @@ class SqliteDriver extends Driver
     public function getMultiple($keys, $default = null): iterable
     {
         return $this->execute(function (PDO $pdo) use ($keys, $default) {
-            $sql = sprintf('SELECT id, value, expiration FROM %s WHERE id IN (%s)', $this->table, implode(', ', array_fill(0, count($keys), '?')));
-            $stmt = $pdo->prepare($sql);
-            $stmt->execute(array_map(fn ($key) => $this->getCacheKey($key), $keys));
-            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
             $values = [];
+            $cacheKeys = [];
             foreach ($keys as $key) {
                 $values[$key] = $default;
+                $cacheKeys[$this->getCacheKey($key)] = $key;
             }
+
+            $sql = sprintf('SELECT id, value, expiration FROM %s WHERE id IN (%s)', $this->table, implode(', ', array_fill(0, count($cacheKeys), '?')));
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute(array_keys($cacheKeys));
+            $result = $stmt->fetchAll(PDO::FETCH_ASSOC);
             foreach ($result as $item) {
-                $values[$item['key']] = $this->packer->unpack($item['value']);
+                $values[$cacheKeys[$item['id']]] = $this->packer->unpack($item['value']);
             }
 
             return $values;

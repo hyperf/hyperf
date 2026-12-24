@@ -1,5 +1,9 @@
 # v3.2.10 - TBD
 
+## Fixed
+
+- [#7868](https://github.com/hyperf/hyperf/pull/7868) Fixed bug that `Hyperf\Cache\Driver\SqliteDriver::getMultiple()` always returned the default values, because it read a column that does not exist instead of mapping the prefixed cache keys back to the requested keys.
+
 # v3.2.9 - 2026-12-22
 
 ## Added
