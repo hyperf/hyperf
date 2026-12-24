@@ -42,6 +42,8 @@ class Application
 
     protected Config $conf;
 
+    protected ?AliyunCredential $aliyunCredential = null;
+
     public function __construct(Config $config)
     {
         $this->conf = $config;
@@ -59,6 +61,11 @@ class Application
 
         $class = $this->resolveVersionClass($this->alias[$name]);
         return $this->providers[$name] = new $class($this, $this->conf);
+    }
+
+    public function getAliyunCredential(): AliyunCredential
+    {
+        return $this->aliyunCredential ??= new AliyunCredential($this->conf);
     }
 
     public function resolveVersionClass(string $defaultClass): string

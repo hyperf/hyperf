@@ -32,6 +32,8 @@ class ApplicationFactory
             'password' => $config['password'] ?? null,
             'access_key' => $config['access_key'] ?? null,
             'access_secret' => $config['access_secret'] ?? null,
+            'ram_role_name' => $config['ram_role_name'] ?? null,
+            'sts_token' => $config['sts_token'] ?? null,
             'guzzle_config' => $config['guzzle']['config'] ?? null,
             'host' => $config['host'] ?? null,
             'port' => $config['port'] ?? null,

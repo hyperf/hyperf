@@ -317,17 +317,26 @@ class GrpcClient
 
     protected function getAliyunMetadata(RequestInterface $request): array
     {
-        $accessKey = $this->config->getAccessKey();
-        $accessSecret = $this->config->getAccessSecret();
-        $signHeaders = $this->getMseSignHeaders($request, $accessSecret);
+        if ($credential = $this->app->getAliyunCredential()->resolve()) {
+            $signHeaders = $this->getMseSignHeaders($request, $credential['access_secret']);
+            $headers = [
+                'Spas-AccessKey' => $credential['access_key'],
+                ...$signHeaders,
+            ];
+            if ($credential['security_token'] !== null && $credential['security_token'] !== '') {
+                $headers['Spas-SecurityToken'] = $credential['security_token'];
+            }
+
+            return [
+                'type' => $request->getType(),
+                'clientIp' => $this->ip(),
+                'headers' => $headers,
+            ];
+        }
 
         return [
             'type' => $request->getType(),
             'clientIp' => $this->ip(),
-            'headers' => [
-                'Spas-AccessKey' => $accessKey,
-                ...$signHeaders,
-            ],
         ];
     }
 

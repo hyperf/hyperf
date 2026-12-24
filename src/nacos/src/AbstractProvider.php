@@ -30,8 +30,9 @@ abstract class AbstractProvider
 
     public function request(string $method, string|UriInterface $uri, array $options = [])
     {
-        if ($accessKey = $this->config->getAccessKey()) {
-            $accessSecret = $this->config->getAccessSecret();
+        if ($credential = $this->app->getAliyunCredential()->resolve()) {
+            $accessKey = $credential['access_key'];
+            $accessSecret = $credential['access_secret'];
 
             if (str_contains($uri, '/ns/')) { // naming
                 $options[RequestOptions::HEADERS]['ak'] = $accessKey;
@@ -50,6 +51,10 @@ abstract class AbstractProvider
                 foreach ($signHeaders as $header => $value) {
                     $options[RequestOptions::HEADERS][$header] = $value;
                 }
+            }
+
+            if ($credential['security_token'] !== null && $credential['security_token'] !== '') {
+                $options[RequestOptions::HEADERS]['Spas-SecurityToken'] = $credential['security_token'];
             }
         } else {
             if ($token = $this->getAccessToken()) {
