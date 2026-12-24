@@ -1,5 +1,9 @@
 # v3.2.10 - TBD
 
+## Fixed
+
+- [#7867](https://github.com/hyperf/hyperf/pull/7867) Fixed bug that `Hyperf\Snowflake\MetaGenerator\RedisSecondMetaGenerator` generated duplicate IDs when the sequence wrapped more than once within a second, because the sequence restarted from `0` on the same timestamp instead of moving to the next one.
+
 # v3.2.9 - 2026-12-22
 
 ## Added
