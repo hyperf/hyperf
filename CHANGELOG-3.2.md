@@ -1,5 +1,9 @@
 # v3.2.10 - TBD
 
+## Fixed
+
+- [#7869](https://github.com/hyperf/hyperf/pull/7869) Fixed bug that `#[Crontab]` on a method threw a `TypeError` when booting the application if `enable` was a string, because the string was only parsed for class-level annotations.
+
 # v3.2.9 - 2026-12-22
 
 ## Added

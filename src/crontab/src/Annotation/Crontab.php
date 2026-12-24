@@ -58,6 +58,8 @@ class Crontab extends AbstractAnnotation
             $this->callback = [$className, $this->callback];
         }
 
+        $this->parseEnable($className);
+
         parent::collectMethod($className, $target);
     }
 
