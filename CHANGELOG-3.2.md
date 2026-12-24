@@ -1,5 +1,9 @@
 # v3.2.10 - TBD
 
+## Fixed
+
+- [#7866](https://github.com/hyperf/hyperf/pull/7866) Fixed bug that `#[RetryFalsy]`, `#[RetryThrowable]`, `#[BackoffRetryFalsy]` and `#[BackoffRetryThrowable]` could not be used, because they did not call the constructor of `Retry` and left its properties uninitialized.
+
 # v3.2.9 - 2026-12-22
 
 ## Added

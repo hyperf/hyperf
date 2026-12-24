@@ -23,9 +23,13 @@ class RetryFalsy extends Retry
      * @param callable|string $retryOnResultPredicate Configures a Predicate which evaluates if a result should be retried. The Predicate must return true if the result should be retried, otherwise it must return false.
      */
     public function __construct(
-        public array $retryThrowables = [],
-        public mixed $retryOnResultPredicate = [self::class, 'isFalsy']
+        array $retryThrowables = [],
+        mixed $retryOnResultPredicate = [self::class, 'isFalsy']
     ) {
+        parent::__construct(
+            retryOnResultPredicate: $retryOnResultPredicate,
+            retryThrowables: $retryThrowables,
+        );
     }
 
     public static function isFalsy($result)

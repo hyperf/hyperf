@@ -23,8 +23,12 @@ use Hyperf\Di\Container;
 use Hyperf\Di\Definition\DefinitionSource;
 use Hyperf\Engine\Channel;
 use Hyperf\Retry\Annotation\AbstractRetry;
+use Hyperf\Retry\Annotation\BackoffRetryFalsy;
+use Hyperf\Retry\Annotation\BackoffRetryThrowable;
 use Hyperf\Retry\Annotation\CircuitBreaker;
 use Hyperf\Retry\Annotation\Retry;
+use Hyperf\Retry\Annotation\RetryFalsy;
+use Hyperf\Retry\Annotation\RetryThrowable;
 use Hyperf\Retry\Aspect\RetryAnnotationAspect;
 use Hyperf\Retry\BackoffStrategy;
 use Hyperf\Retry\CircuitBreakerState;
@@ -40,6 +44,7 @@ use PHPUnit\Framework\Attributes\CoversNothing;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Swoole\Timer;
+use Throwable;
 
 /**
  * @internal
@@ -272,6 +277,67 @@ class RetryAnnotationAspectTest extends TestCase
         $this->assertEquals(1, $aspect->process($point));
     }
 
+    public function testRetryFalsy()
+    {
+        $retry = new RetryFalsy();
+        $retry->sleepStrategyClass = FlatStrategy::class;
+
+        $point = $this->mockPointWithRetry($retry);
+        $point->shouldReceive('process')->once()->andReturns(false);
+        $point->shouldReceive('process')->once()->andReturns('');
+        $point->shouldReceive('process')->once()->andReturns('ok');
+        $this->assertSame('ok', (new RetryAnnotationAspect())->process($point));
+    }
+
+    public function testRetryFalsyDoesNotRetryThrowables()
+    {
+        $retry = new RetryFalsy();
+        $retry->sleepStrategyClass = FlatStrategy::class;
+
+        $point = $this->mockPointWithRetry($retry);
+        $point->shouldReceive('process')->once()->andThrows(new RuntimeException());
+        $this->expectException(RuntimeException::class);
+        (new RetryAnnotationAspect())->process($point);
+    }
+
+    public function testRetryThrowable()
+    {
+        $retry = new RetryThrowable();
+        $retry->sleepStrategyClass = FlatStrategy::class;
+
+        $point = $this->mockPointWithRetry($retry);
+        $point->shouldReceive('process')->once()->andThrows(new RuntimeException());
+        $point->shouldReceive('process')->once()->andReturns(false);
+        $this->assertFalse((new RetryAnnotationAspect())->process($point));
+    }
+
+    public function testBackoffRetryFalsy()
+    {
+        $retry = new BackoffRetryFalsy();
+        $this->assertSame(100, $retry->base);
+        $this->assertSame(BackoffStrategy::class, $retry->sleepStrategyClass);
+        $this->assertSame([RetryFalsy::class, 'isFalsy'], $retry->retryOnResultPredicate);
+        $this->assertSame([], $retry->retryThrowables);
+
+        $point = $this->mockPointWithRetry(new BackoffRetryFalsy(base: 0));
+        $point->shouldReceive('process')->once()->andReturns(0);
+        $point->shouldReceive('process')->once()->andReturns(1);
+        $this->assertSame(1, (new RetryAnnotationAspect())->process($point));
+    }
+
+    public function testBackoffRetryThrowable()
+    {
+        $retry = new BackoffRetryThrowable();
+        $this->assertSame(100, $retry->base);
+        $this->assertSame(BackoffStrategy::class, $retry->sleepStrategyClass);
+        $this->assertSame([Throwable::class], $retry->retryThrowables);
+
+        $point = $this->mockPointWithRetry(new BackoffRetryThrowable(base: 0));
+        $point->shouldReceive('process')->once()->andThrows(new RuntimeException());
+        $point->shouldReceive('process')->once()->andReturns(true);
+        $this->assertTrue((new RetryAnnotationAspect())->process($point));
+    }
+
     public function testCircuitBreaker()
     {
         $aspect = new RetryAnnotationAspect();
@@ -438,5 +504,15 @@ class RetryAnnotationAspectTest extends TestCase
             ->then(fn (ProceedingJoinPoint $proceedingJoinPoint) => $proceedingJoinPoint->processOriginalMethod());
 
         $this->assertSame('pass_aspect', $res);
+    }
+
+    private function mockPointWithRetry(AbstractRetry $retry): Mockery\MockInterface|ProceedingJoinPoint
+    {
+        $point = Mockery::mock(ProceedingJoinPoint::class);
+        $point->shouldReceive('getAnnotationMetadata')->andReturns(
+            new AnnotationMetadata([], [AbstractRetry::class => $retry])
+        );
+
+        return $point;
     }
 }
