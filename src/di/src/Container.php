@@ -47,9 +47,10 @@ class Container implements HyperfContainerInterface
 
     /**
      * Timeout in seconds when waiting for another coroutine to resolve the same entry.
-     * Negative value means wait indefinitely until resolution finishes.
+     * Acts as a safeguard against external hidden deadlocks (e.g. parent-child coroutine waits).
+     * Set to a negative value in a subclass to wait indefinitely.
      */
-    protected float $waitTimeout = -1;
+    protected float $waitTimeout = 10.0;
 
     /**
      * Map of definitions that are already fetched (local cache).
@@ -132,6 +133,10 @@ class Container implements HyperfContainerInterface
         if (isset($this->loading[$id])) {
             $entry = $this->loading[$id];
             if ($this->hasWaitingCycle($cid, $entry->cid)) {
+                // Intentionally bypass waiting and avoid writing to $resolvedEntries here:
+                // true circular dependencies will be caught by DepthGuard, while conditional
+                // non-infinite recursion falls back to a non-singleton instance without
+                // overwriting the leader coroutine's eventual singleton entry.
                 return $this->make($id);
             }
 
@@ -206,10 +211,12 @@ class Container implements HyperfContainerInterface
     protected function hasWaitingCycle(int $waiterCid, int $ownerCid): bool
     {
         $cursor = $ownerCid;
+        $visited = [];
         while ($cursor !== null) {
-            if ($cursor === $waiterCid) {
+            if ($cursor === $waiterCid || isset($visited[$cursor])) {
                 return true;
             }
+            $visited[$cursor] = true;
             $cursor = $this->waiting[$cursor] ?? null;
         }
 
