@@ -26,6 +26,7 @@ use Hyperf\Contract\PaginatorInterface;
 use Hyperf\Database\Concerns\BuildsQueries;
 use Hyperf\Database\Concerns\ExplainsQueries;
 use Hyperf\Database\ConnectionInterface;
+use Hyperf\Database\ConnectionOperationInterface;
 use Hyperf\Database\Exception\InvalidBindingException;
 use Hyperf\Database\Model\Builder as ModelBuilder;
 use Hyperf\Database\Model\Relations\Relation;
@@ -2299,7 +2300,19 @@ class Builder
      */
     public function toRawSql()
     {
-        $bindings = array_map(fn ($value) => $this->connection->escape($value), $this->connection->prepareBindings($this->getBindings()));
+        $rawBindings = $this->getBindings();
+        if ($rawBindings === []) {
+            $bindings = [];
+        } elseif ($this->connection instanceof ConnectionOperationInterface) {
+            $bindings = $this->connection->runOperation(
+                fn (ConnectionInterface $connection) => array_map(
+                    fn ($value) => $connection->escape($value),
+                    $connection->prepareBindings($rawBindings)
+                )
+            );
+        } else {
+            $bindings = array_map(fn ($value) => $this->connection->escape($value), $this->connection->prepareBindings($rawBindings));
+        }
 
         return $this->grammar->substituteBindingsIntoRawSql(
             $this->toSql(),
@@ -2713,6 +2726,13 @@ class Builder
 
         $values = $this->cleanBindings($values);
 
+        if ($this->connection instanceof ConnectionOperationInterface) {
+            return $this->connection->runOperation(function (ConnectionInterface $connection) use ($sql, $values, $sequence) {
+                $query = clone $this;
+                $query->connection = $connection;
+                return $this->processor->processInsertGetId($query, $sql, $values, $sequence);
+            });
+        }
         return $this->processor->processInsertGetId($this, $sql, $values, $sequence);
     }
 
