@@ -23,6 +23,9 @@ one lease for both insertion and ID retrieval, including PostgreSQL RETURNING
 and SQL Server ODBC. Transactions, streaming cursors and nested execution hooks
 retain the lease until their outer operation finishes. A saved generator that
 has started but has not finished retains its lease until it is destroyed.
+If you need to execute additional SQL while iterating an unbuffered cursor,
+use a separate connection configuration (or paginate with `chunkById()` /
+`lazyById()`) rather than sharing the same unbuffered connection.
 
 Sticky connections conservatively retain the same physical connection after
 an actual write, until the coroutine ends. Read-only transactions and failed
@@ -33,8 +36,8 @@ Query logs are stored by the logical session. Enabling logs does not reserve
 a pool slot; `getQueryLog()` remains available after connections are returned.
 `pretend()` keeps the entire callback on one lease and restores the driver's
 temporary logging and dry-run state on normal return, nested calls and exceptions.
-When logical query logging is enabled, preview queries are also appended to the
-session log; `pretend()` returns its own preview log without removing those entries.
+Consistent with eager connections, `pretend()` returns its own preview log
+without appending dry-run queries to the logical session query log.
 
 ## Commands that need the same connection
 

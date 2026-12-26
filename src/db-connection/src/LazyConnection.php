@@ -286,6 +286,11 @@ class LazyConnection implements ConnectionInterface, DbConnectionInterface, Conn
         return $this->runOperation(fn ($connection) => $connection->prepareBindings($bindings));
     }
 
+    public function escape(mixed $value, bool $binary = false): string
+    {
+        return $this->callDriver('escape', [$value, $binary]);
+    }
+
     public function cursor(string $query, array $bindings = [], bool $useReadPdo = true): Generator
     {
         $this->assertUsable();
@@ -299,7 +304,12 @@ class LazyConnection implements ConnectionInterface, DbConnectionInterface, Conn
             }
         } finally {
             --$this->operations;
-            if (! $this->closed) {
+            if ($this->owner !== Coroutine::id()) {
+                // A foreign coroutine tore down an active stream. Keep the lease
+                // attached to its owner so cleanup runs on the owning coroutine,
+                // and invalidate the physical connection before pooling.
+                $this->opaqueState = true;
+            } elseif (! $this->closed) {
                 $this->releaseIfIdle();
             }
         }
@@ -326,7 +336,7 @@ class LazyConnection implements ConnectionInterface, DbConnectionInterface, Conn
     public function rollBack($toLevel = null): void
     {
         if ($this->transactionLevel() === 0) {
-            throw new LogicException('No active transaction to roll back.');
+            return;
         }
         $this->callDriver('rollBack', [$toLevel]);
     }
@@ -388,13 +398,17 @@ class LazyConnection implements ConnectionInterface, DbConnectionInterface, Conn
 
     public function getRawQueryLog(): array
     {
+        $logs = $this->getQueryLog();
+        if ($logs === []) {
+            return [];
+        }
         return $this->withConnection(fn () => array_map(fn (array $log) => [
             'raw_query' => $this->getQueryGrammar()->substituteBindingsIntoRawSql(
                 $log['query'],
-                array_map(fn ($value) => $this->__call('escape', [$value]), $this->prepareBindings($log['bindings']))
+                array_map(fn ($value) => $this->escape($value), $this->prepareBindings($log['bindings']))
             ),
             'time' => $log['time'],
-        ], $this->getQueryLog()));
+        ], $logs));
     }
 
     public function recordsHaveBeenModified(bool $value = true): void
@@ -509,7 +523,7 @@ class LazyConnection implements ConnectionInterface, DbConnectionInterface, Conn
                 $database = $lease->getDatabaseConnection();
                 if ($database instanceof DatabaseConnection) {
                     $database->setQueryObserver(function (string $query, array $bindings, ?float $time) {
-                        if ($this->loggingQueries) {
+                        if ($this->loggingQueries && $this->pretendDepth === 0) {
                             $this->queryLog[] = compact('query', 'bindings', 'time');
                         }
                     });
@@ -525,6 +539,9 @@ class LazyConnection implements ConnectionInterface, DbConnectionInterface, Conn
 
     private function releaseIfIdle(): void
     {
+        if ($this->owner !== Coroutine::id()) {
+            return;
+        }
         if ($this->lease !== null && ! $this->lease->isActive()) {
             // External wrapper release already ran cleanup. Preserve any callback
             // exception and leave a newer borrower's driver and pool slot untouched.
@@ -555,6 +572,9 @@ class LazyConnection implements ConnectionInterface, DbConnectionInterface, Conn
 
     private function releaseLease(bool $invalidate = false): void
     {
+        if ($this->owner !== Coroutine::id()) {
+            throw new LogicException('The database session belongs to another coroutine.');
+        }
         $lease = $this->lease;
         $this->lease = null;
         $invalidate = $invalidate || $this->opaqueState;

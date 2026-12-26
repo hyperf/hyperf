@@ -132,14 +132,19 @@ class LazyConnectionLifecycleTest extends TestCase
         $this->assertFalse($this->connection->pretending());
     }
 
-    public function testPretendQueriesAreIncludedInTheLogicalQueryLog(): void
+    public function testPretendQueriesDoNotPolluteTheLogicalQueryLog(): void
     {
         $this->connection->statement('CREATE TABLE writes (id INTEGER)');
         $this->connection->enableQueryLog();
         $this->connection->select('SELECT 1');
-        $preview = $this->connection->pretend(fn ($db) => $db->statement('INSERT INTO writes VALUES (1)'));
-        $this->assertCount(1, $preview);
-        $this->assertSame(['SELECT 1', 'INSERT INTO writes VALUES (1)'], array_column($this->connection->getQueryLog(), 'query'));
+        $preview = $this->connection->pretend(function ($db) {
+            $db->statement('INSERT INTO writes VALUES (1)');
+            $nested = $db->pretend(fn ($inner) => $inner->statement('INSERT INTO writes VALUES (2)'));
+            $this->assertSame(['INSERT INTO writes VALUES (2)'], array_column($nested, 'query'));
+        });
+        $this->assertSame(['INSERT INTO writes VALUES (1)'], array_column($preview, 'query'));
+        $this->connection->select('SELECT 2');
+        $this->assertSame(['SELECT 1', 'SELECT 2'], array_column($this->connection->getQueryLog(), 'query'));
         $this->connection->disableQueryLog();
         $this->assertSame(0, $this->connection->scalar('SELECT COUNT(*) FROM writes'));
     }
@@ -778,6 +783,129 @@ class LazyConnectionLifecycleTest extends TestCase
         $this->assertSame(1, $this->pool()->getConnectionsInChannel());
         $this->connection->select('SELECT 1');
         $this->assertNull($this->connection->getResolvedConnection());
+    }
+
+    public function testForeignCoroutineDestroyingActiveCursorDoesNotLeakLease(): void
+    {
+        foreach ([true, false] as $advance) {
+            $cursorChannel = new Channel(1);
+            $readyToDestroy = new Channel(1);
+            $destroyed = new Channel(1);
+            $done = new Channel(2);
+            $pdo = null;
+            parallel([
+                function () use ($advance, $cursorChannel, $readyToDestroy, $destroyed, $done, &$pdo) {
+                    defer(fn () => $done->push(true));
+                    $db = $this->container->get(ConnectionResolverInterface::class)->connection();
+                    $cursor = $db->cursor('SELECT 1 AS id UNION ALL SELECT 2 AS id');
+                    $cursor->rewind();
+                    $pdo = $db->getResolvedConnection()->getPdo();
+                    $cursorChannel->push($cursor);
+                    unset($cursor);
+                    $readyToDestroy->push(true);
+                    $destroyed->pop();
+                    if ($advance) {
+                        $this->assertSame(1, $db->scalar('SELECT 1'));
+                        $this->assertNull($db->getResolvedConnection());
+                    }
+                },
+                function () use ($advance, $cursorChannel, $readyToDestroy, $destroyed, $done) {
+                    defer(fn () => $done->push(true));
+                    $cursor = $cursorChannel->pop();
+                    $readyToDestroy->pop();
+                    try {
+                        if ($advance) {
+                            try {
+                                $cursor->next();
+                                $this->fail('A foreign coroutine must not advance another session cursor.');
+                            } catch (LogicException $exception) {
+                                $this->assertStringContainsString('another coroutine', $exception->getMessage());
+                            }
+                        }
+                    } finally {
+                        unset($cursor);
+                        $destroyed->push(true);
+                    }
+                },
+            ]);
+            $done->pop();
+            $done->pop();
+            $this->assertSame(1, $this->pool()->getCurrentConnections());
+            $this->assertSame(1, $this->pool()->getConnectionsInChannel());
+            $lease = $this->container->get(ConnectionResolverInterface::class)->acquireLease('default');
+            $this->assertNotSame($pdo, $lease->getDatabaseConnection()->getPdo());
+            $lease->release();
+        }
+    }
+
+    public function testToRawSqlAndGetRawQueryLogDoNotPinOrInvalidateConnection(): void
+    {
+        $this->assertSame('select * from "users"', $this->connection->table('users')->toRawSql());
+        $this->assertSame([], $this->connection->getRawQueryLog());
+        $this->assertSame(0, $this->container->opens);
+        $this->assertSame(0, $this->pool()->getCurrentConnections());
+
+        $rawSql = $this->connection->table('users')
+            ->where('id', 1)
+            ->where('name', "o'reilly")
+            ->toRawSql();
+        $this->assertSame('select * from "users" where "id" = 1 and "name" = \'o\'\'reilly\'', $rawSql);
+        $this->assertNull($this->connection->getResolvedConnection());
+        $this->assertSame(1, $this->container->opens);
+
+        $lease = $this->container->get(ConnectionResolverInterface::class)->acquireLease('default');
+        $pdo = $lease->getDatabaseConnection()->getPdo();
+        $lease->release();
+
+        $this->connection->enableQueryLog();
+        $this->connection->select('SELECT ? AS name', ["o'reilly"]);
+        $rawLog = $this->connection->getRawQueryLog();
+        $this->assertCount(1, $rawLog);
+        $this->assertSame("SELECT 'o''reilly' AS name", $rawLog[0]['raw_query']);
+        $this->assertNull($this->connection->getResolvedConnection());
+        $this->assertSame(1, $this->container->opens);
+
+        $next = $this->container->get(ConnectionResolverInterface::class)->acquireLease('default');
+        $this->assertSame($pdo, $next->getDatabaseConnection()->getPdo());
+        $next->release();
+    }
+
+    public function testRollBackWithoutActiveTransactionIsANoOp(): void
+    {
+        $this->connection->rollBack();
+        $this->connection->rollBack(0);
+        $this->assertSame(0, $this->connection->transactionLevel());
+        $this->assertSame(0, $this->pool()->getCurrentConnections());
+        $this->assertNull($this->connection->getResolvedConnection());
+
+        try {
+            try {
+                $this->connection->beginTransaction();
+                $this->connection->commit();
+                throw new RuntimeException('post-commit failure');
+            } catch (RuntimeException $exception) {
+                $this->connection->rollBack();
+                throw $exception;
+            }
+        } catch (RuntimeException $exception) {
+            $this->assertSame('post-commit failure', $exception->getMessage());
+        }
+        $this->assertNull($this->connection->getResolvedConnection());
+        $this->assertSame(1, $this->pool()->getConnectionsInChannel());
+
+        $done = new Channel(1);
+        parallel([function () use ($done) {
+            defer(fn () => $done->push(true));
+            $db = $this->container->get(ConnectionResolverInterface::class)->connection();
+            $db->close();
+            try {
+                $db->rollBack();
+                $this->fail('A closed session must reject rollBack().');
+            } catch (LogicException $exception) {
+                $this->assertStringContainsString('session is closed', $exception->getMessage());
+            }
+        }]);
+        $done->pop();
     }
 
     private function registerSchemaLessDriver(bool $withMetadata): void

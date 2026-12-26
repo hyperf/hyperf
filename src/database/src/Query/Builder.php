@@ -2284,7 +2284,19 @@ class Builder
      */
     public function toRawSql()
     {
-        $bindings = array_map(fn ($value) => $this->connection->escape($value), $this->connection->prepareBindings($this->getBindings()));
+        $rawBindings = $this->getBindings();
+        if ($rawBindings === []) {
+            $bindings = [];
+        } elseif ($this->connection instanceof ConnectionOperationInterface) {
+            $bindings = $this->connection->runOperation(
+                fn (ConnectionInterface $connection) => array_map(
+                    fn ($value) => $connection->escape($value),
+                    $connection->prepareBindings($rawBindings)
+                )
+            );
+        } else {
+            $bindings = array_map(fn ($value) => $this->connection->escape($value), $this->connection->prepareBindings($rawBindings));
+        }
 
         return $this->grammar->substituteBindingsIntoRawSql(
             $this->toSql(),
