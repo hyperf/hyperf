@@ -13,12 +13,16 @@ declare(strict_types=1);
 namespace Hyperf\Di;
 
 use Hyperf\Contract\ContainerInterface as HyperfContainerInterface;
+use Hyperf\Coroutine\Coroutine;
 use Hyperf\Di\Definition\DefinitionInterface;
 use Hyperf\Di\Definition\ObjectDefinition;
+use Hyperf\Di\Exception\DependencyException;
 use Hyperf\Di\Exception\InvalidArgumentException;
 use Hyperf\Di\Exception\NotFoundException;
 use Hyperf\Di\Resolver\ResolverDispatcher;
+use Hyperf\Engine\Channel;
 use Psr\Container\ContainerInterface as PsrContainerInterface;
+use Throwable;
 
 class Container implements HyperfContainerInterface
 {
@@ -26,6 +30,27 @@ class Container implements HyperfContainerInterface
      * Map of entries that are already resolved.
      */
     protected array $resolvedEntries;
+
+    /**
+     * Map of in-flight coroutine resolutions keyed by entry ID.
+     *
+     * @var array<int|string, ResolvingEntry>
+     */
+    protected array $loading = [];
+
+    /**
+     * Wait-for graph mapping waiting coroutine ID to owner coroutine ID.
+     *
+     * @var array<int, int>
+     */
+    protected array $waiting = [];
+
+    /**
+     * Timeout in seconds when waiting for another coroutine to resolve the same entry.
+     * Acts as a safeguard against external hidden deadlocks (e.g. parent-child coroutine waits).
+     * Set to a negative value in a subclass to wait indefinitely.
+     */
+    protected float $waitTimeout = 10.0;
 
     /**
      * Map of definitions that are already fetched (local cache).
@@ -99,7 +124,39 @@ class Container implements HyperfContainerInterface
         if (isset($this->resolvedEntries[$id]) || array_key_exists($id, $this->resolvedEntries)) {
             return $this->resolvedEntries[$id];
         }
-        return $this->resolvedEntries[$id] = $this->make($id);
+
+        $cid = Coroutine::id();
+        if ($cid <= 0) {
+            return $this->resolvedEntries[$id] = $this->make($id);
+        }
+
+        if (isset($this->loading[$id])) {
+            $entry = $this->loading[$id];
+            if ($this->hasWaitingCycle($cid, $entry->cid)) {
+                // Intentionally bypass waiting and avoid writing to $resolvedEntries here:
+                // true circular dependencies will be caught by DepthGuard, while conditional
+                // non-infinite recursion falls back to a non-singleton instance without
+                // overwriting the leader coroutine's eventual singleton entry.
+                return $this->make($id);
+            }
+
+            return $this->waitResolving($id, $cid, $entry);
+        }
+
+        $entry = new ResolvingEntry($cid);
+        $this->loading[$id] = $entry;
+        try {
+            $result = $this->make($id);
+            $entry->result = $this->resolvedEntries[$id] = $result;
+            $entry->resolved = true;
+            return $result;
+        } catch (Throwable $throwable) {
+            $entry->throwable = $throwable;
+            throw $throwable;
+        } finally {
+            unset($this->loading[$id]);
+            $entry->channel?->close();
+        }
     }
 
     /**
@@ -125,6 +182,45 @@ class Container implements HyperfContainerInterface
         }
 
         return true;
+    }
+
+    protected function waitResolving(mixed $id, int $cid, ResolvingEntry $entry): mixed
+    {
+        $channel = $entry->channel ??= new Channel(1);
+        $this->waiting[$cid] = $entry->cid;
+        try {
+            $channel->pop($this->waitTimeout);
+        } finally {
+            unset($this->waiting[$cid]);
+        }
+
+        if ($entry->throwable !== null) {
+            throw $entry->throwable;
+        }
+        if ($entry->resolved) {
+            return $entry->result;
+        }
+
+        throw new DependencyException(sprintf(
+            'Failed to wait for entry "%s" to be resolved%s.',
+            is_scalar($id) ? (string) $id : get_debug_type($id),
+            $channel->isTimeout() ? ' (timed out)' : ''
+        ));
+    }
+
+    protected function hasWaitingCycle(int $waiterCid, int $ownerCid): bool
+    {
+        $cursor = $ownerCid;
+        $visited = [];
+        while ($cursor !== null) {
+            if ($cursor === $waiterCid || isset($visited[$cursor])) {
+                return true;
+            }
+            $visited[$cursor] = true;
+            $cursor = $this->waiting[$cursor] ?? null;
+        }
+
+        return false;
     }
 
     /**

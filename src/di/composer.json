@@ -24,6 +24,7 @@
         "hyperf/context": "~3.2.0",
         "hyperf/contract": "~3.2.0",
         "hyperf/coroutine": "~3.2.0",
+        "hyperf/engine": "^2.0",
         "hyperf/pipeline": "~3.2.0",
         "hyperf/stdlib": "~3.2.0",
         "hyperf/stringable": "~3.2.0",
