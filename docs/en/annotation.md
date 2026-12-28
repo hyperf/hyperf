@@ -342,3 +342,18 @@ return [
 ```
 
 In this way, methods such as `co()` and `parallel()` can automatically get the parent coroutine, and the data in the context, such as `Request`.
+
+## Proxy Line Map
+
+By default, generated `.proxy.php` files embed an inline trailing line map comment so exception logs and Whoops error pages resolve proxy locations back to the original source file and line number. To disable this behavior, configure `line_map` in `config/autoload/annotations.php`:
+
+```php
+return [
+    'scan' => [
+        'paths' => [
+            BASE_PATH . '/app',
+        ],
+        'line_map' => false,
+    ],
+];
+```

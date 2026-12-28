@@ -127,7 +127,7 @@ class Scanner
 
         // Get the class map of Composer loader
         $classMap = array_merge($reflectionClassMap, $classMap);
-        $proxyManager = new ProxyManager($classMap, $proxyDir);
+        $proxyManager = new ProxyManager($classMap, $proxyDir, $this->scanConfig->getLineMap());
         $proxies = $proxyManager->getProxies();
         $aspectClasses = $proxyManager->getAspectClasses();
 

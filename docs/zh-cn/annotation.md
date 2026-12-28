@@ -346,3 +346,18 @@ return [
 ```
 
 这样 `co()` 和 `parallel()` 等方法，就可以自动拿到父协程，上下文中的数据，比如 `Request`。
+
+## 代理类行号映射
+
+默认情况下，代理类在生成时会在 `.proxy.php` 文件末尾内嵌一行行号映射注释，用于在异常日志与 Whoops 错误页中将代理文件位置还原到原始源码文件和行号。如需关闭，可在 `config/autoload/annotations.php` 中配置 `line_map`：
+
+```php
+return [
+    'scan' => [
+        'paths' => [
+            BASE_PATH . '/app',
+        ],
+        'line_map' => false,
+    ],
+];
+```

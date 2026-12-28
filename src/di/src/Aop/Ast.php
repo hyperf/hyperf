@@ -13,6 +13,7 @@ declare(strict_types=1);
 namespace Hyperf\Di\Aop;
 
 use Hyperf\Support\Composer;
+use PhpParser\Node;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\NodeTraverser;
@@ -27,11 +28,14 @@ class Ast
 
     private PrettyPrinterAbstract $printer;
 
+    private LineMapPrinter $lineMapPrinter;
+
     public function __construct()
     {
         $parserFactory = new ParserFactory();
         $this->astParser = $parserFactory->createForNewestSupportedVersion();
         $this->printer = new Standard();
+        $this->lineMapPrinter = new LineMapPrinter();
     }
 
     public function parse(string $code): ?array
@@ -41,18 +45,27 @@ class Ast
 
     public function proxy(string $className)
     {
-        $code = $this->getCodeByClassName($className);
-        $stmts = $this->astParser->parse($code);
-        $traverser = new NodeTraverser();
-        $visitorMetadata = new VisitorMetadata($className);
-        // User could modify or replace the node visitors by Hyperf\Di\Aop\AstVisitorRegistry.
-        $queue = clone AstVisitorRegistry::getQueue();
-        foreach ($queue as $string) {
-            $visitor = new $string($visitorMetadata);
-            $traverser->addVisitor($visitor);
-        }
-        $modifiedStmts = $traverser->traverse($stmts);
-        return $this->printer->prettyPrintFile($modifiedStmts);
+        return $this->printer->prettyPrintFile($this->traverseProxyStmts($className));
+    }
+
+    /**
+     * Generate proxy code together with its line map in a single AST pass.
+     *
+     * @return array{code: string, map: array{file: string, ranges: array<int, array{int, int, int, int}>}}
+     */
+    public function proxyWithLineMap(string $className): array
+    {
+        $result = $this->lineMapPrinter->printWithLineMap($this->traverseProxyStmts($className));
+        $file = Composer::getLoader()->findFile($className);
+        $originFile = is_string($file) ? (realpath($file) ?: $file) : '';
+
+        return [
+            'code' => $result['code'],
+            'map' => [
+                'file' => $originFile,
+                'ranges' => $result['ranges'],
+            ],
+        ];
     }
 
     public function parseClassByStmts(array $stmts): string
@@ -70,6 +83,24 @@ class Ast
             }
         }
         return ($namespace && $className) ? $namespace . '\\' . $className : '';
+    }
+
+    /**
+     * @return Node[]
+     */
+    private function traverseProxyStmts(string $className): array
+    {
+        $code = $this->getCodeByClassName($className);
+        $stmts = $this->astParser->parse($code) ?? [];
+        $traverser = new NodeTraverser();
+        $visitorMetadata = new VisitorMetadata($className);
+        // User could modify or replace the node visitors by Hyperf\Di\Aop\AstVisitorRegistry.
+        $queue = clone AstVisitorRegistry::getQueue();
+        foreach ($queue as $string) {
+            $visitor = new $string($visitorMetadata);
+            $traverser->addVisitor($visitor);
+        }
+        return $traverser->traverse($stmts);
     }
 
     private function getCodeByClassName(string $className): string

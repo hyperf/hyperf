@@ -88,7 +88,11 @@ class Process
         $this->deleteAspectClasses($aspectClasses, $proxies, $class);
 
         // Reload the proxy class.
-        $manager = new ProxyManager(array_merge($composerLoader->getClassMap(), $proxies, [$class => $this->file]), BASE_PATH . '/runtime/container/proxy/');
+        $manager = new ProxyManager(
+            array_merge($composerLoader->getClassMap(), $proxies, [$class => $this->file]),
+            BASE_PATH . '/runtime/container/proxy/',
+            $this->config->getLineMap()
+        );
         $proxies = $manager->getProxies();
         $aspectClasses = $manager->getAspectClasses();
 
