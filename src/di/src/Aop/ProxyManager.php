@@ -28,11 +28,17 @@ class ProxyManager
     /**
      * @param array $classMap the map to collect the classes with paths
      * @param string $proxyDir the directory which the proxy file places in
+     * @param bool $lineMapEnabled whether to embed the inline line map comment
+     *                             into generated proxy files
      */
     public function __construct(
         protected array $classMap = [],
-        protected string $proxyDir = ''
+        protected string $proxyDir = '',
+        protected bool $lineMapEnabled = true
     ) {
+        if ($this->proxyDir !== '') {
+            $this->proxyDir = rtrim($this->proxyDir, '/\\') . DIRECTORY_SEPARATOR;
+        }
         $this->filesystem = new Filesystem();
         $this->proxies = $this->generateProxyFiles($this->initProxiesByReflectionClassMap(
             $this->classMap
@@ -85,11 +91,23 @@ class ProxyManager
         $proxyFilePath = $this->getProxyFilePath($className);
         $modified = true;
         if (file_exists($proxyFilePath)) {
-            $modified = $this->isModified($className, $proxyFilePath);
+            $modified = $this->isModified($className, $proxyFilePath)
+                || LineMapFixer::hasInlineLineMap($proxyFilePath) !== $this->lineMapEnabled;
         }
 
         if ($modified) {
-            $code = $ast->proxy($className);
+            if ($this->lineMapEnabled) {
+                $result = $ast->proxyWithLineMap($className);
+                $code = $result['code'];
+                if ($result['map']['file'] !== '' && ! str_ends_with(rtrim($code), '?>')) {
+                    $encoded = json_encode($result['map'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+                    if (is_string($encoded)) {
+                        $code .= "\n" . LineMapFixer::LINE_MAP_PREFIX . $encoded . "\n";
+                    }
+                }
+            } else {
+                $code = $ast->proxy($className);
+            }
             file_put_contents($proxyFilePath, $code);
         }
 
