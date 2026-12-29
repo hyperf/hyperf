@@ -151,6 +151,7 @@ class Server implements ServerInterface
 
     protected function registerSwooleEvents(SwoolePort|SwooleServer $server, array $events, string $serverName): void
     {
+        $initialized = [];
         foreach ($events as $event => $callback) {
             if (! Event::isSwooleEvent($event)) {
                 continue;
@@ -168,7 +169,11 @@ class Server implements ServerInterface
                     $class->setServerName($serverName);
                 }
                 if ($class instanceof MiddlewareInitializerInterface) {
-                    $class->initCoreMiddleware($serverName);
+                    $objectId = spl_object_id($class);
+                    if (! isset($initialized[$objectId])) {
+                        $class->initCoreMiddleware($serverName);
+                        $initialized[$objectId] = $class;
+                    }
                 }
                 $callback = [$class, $method];
             }
