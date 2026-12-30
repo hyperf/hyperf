@@ -15,6 +15,9 @@ namespace Hyperf\Di\LazyLoader;
 use Hyperf\CodeParser\PhpParser;
 use Hyperf\Coroutine\Locker as CoLocker;
 use Hyperf\Stringable\Str;
+use PhpParser\Node;
+use PhpParser\Node\Name;
+use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
 use PhpParser\PrettyPrinter\Standard;
@@ -168,7 +171,7 @@ class LazyLoader
         $builder->addClassBoilerplate($proxy, $target);
         $builder->addClassRelationship();
         $traverser = new NodeTraverser();
-        $methods = PhpParser::getInstance()->getAllMethodsFromStmts($nodes);
+        $methods = $this->getAllMethods($reflectionClass);
         $visitor = new PublicMethodVisitor($methods, $builder->getOriginalClassName());
         $traverser->addVisitor(new NameResolver());
         $traverser->addVisitor($visitor);
@@ -176,5 +179,115 @@ class LazyLoader
         $builder->addNodes($visitor->nodes);
         $prettyPrinter = new Standard();
         return $prettyPrinter->prettyPrintFile([$builder->getNode()]);
+    }
+
+    /**
+     * @return ClassMethod[]
+     */
+    private function getAllMethods(ReflectionClass $reflectionClass): array
+    {
+        $methods = [];
+        $methodNames = [];
+        $classes = [];
+        $seen = [];
+        $this->collectReflectionClasses($reflectionClass, $classes, $seen);
+
+        foreach ($classes as $index => $class) {
+            $isTarget = $index === 0;
+            $nodes = $this->getResolvedNodes($class);
+            if ($nodes === null) {
+                continue;
+            }
+
+            foreach (PhpParser::getInstance()->getAllMethodsFromStmts($nodes) as $method) {
+                $name = strtolower($method->name->toString());
+                if (isset($methodNames[$name])) {
+                    continue;
+                }
+                $methodNames[$name] = true;
+                // Final methods cannot be overridden; static methods do not need instance forwarding.
+                if (! $isTarget && ! $class->isInterface()
+                    && ($method->isFinal() || $method->isStatic())) {
+                    continue;
+                }
+                $parentClass = $class->getParentClass();
+                $parentName = $parentClass === false ? null : $parentClass->getName();
+                foreach ($method->params as $param) {
+                    $param->type = $this->resolveRelativeType(
+                        $param->type,
+                        $class->getName(),
+                        $parentName
+                    );
+                }
+                $method->returnType = $this->resolveRelativeType(
+                    $method->returnType,
+                    $class->getName(),
+                    $parentName
+                );
+                $methods[] = $method;
+            }
+        }
+
+        return $methods;
+    }
+
+    private function collectReflectionClasses(ReflectionClass $class, array &$classes, array &$seen): void
+    {
+        $name = $class->getName();
+        if (isset($seen[$name])) {
+            return;
+        }
+        $seen[$name] = true;
+        $classes[] = $class;
+
+        $parent = $class->getParentClass();
+        if ($parent !== false) {
+            $this->collectReflectionClasses($parent, $classes, $seen);
+        }
+
+        foreach ($class->getInterfaces() as $interface) {
+            $this->collectReflectionClasses($interface, $classes, $seen);
+        }
+    }
+
+    private function getResolvedNodes(ReflectionClass $class): ?array
+    {
+        if ($class->getFileName() === false) {
+            return null;
+        }
+        $nodes = PhpParser::getInstance()->getNodesFromReflectionClass($class);
+        if ($nodes === null) {
+            return null;
+        }
+        $traverser = new NodeTraverser();
+        $traverser->addVisitor(new NameResolver());
+        return $traverser->traverse($nodes);
+    }
+
+    private function resolveRelativeType(?Node $type, string $className, ?string $parentName): ?Node
+    {
+        if ($type === null) {
+            return null;
+        }
+        if ($type instanceof Node\NullableType) {
+            $type->type = $this->resolveRelativeType($type->type, $className, $parentName);
+            return $type;
+        }
+        if ($type instanceof Node\UnionType || $type instanceof Node\IntersectionType) {
+            foreach ($type->types as $index => $subType) {
+                $type->types[$index] = $this->resolveRelativeType($subType, $className, $parentName);
+            }
+            return $type;
+        }
+        if ($type instanceof Name) {
+            $name = $type->toString();
+            if (strcasecmp($name, 'self') === 0) {
+                return new Name\FullyQualified($className);
+            }
+            if (strcasecmp($name, 'parent') === 0 && $parentName !== null) {
+                return new Name\FullyQualified($parentName);
+            }
+        }
+        return $type;
     }
 }
