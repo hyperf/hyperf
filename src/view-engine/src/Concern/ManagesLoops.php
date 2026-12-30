@@ -12,9 +12,12 @@ declare(strict_types=1);
 
 namespace Hyperf\ViewEngine\Concern;
 
+use ArrayObject;
 use Countable;
 use Hyperf\Collection\Arr;
+use Hyperf\Context\Context;
 use stdClass;
+use WeakMap;
 
 trait ManagesLoops
 {
@@ -32,9 +35,10 @@ trait ManagesLoops
     {
         $length = is_countable($data) ? count($data) : null;
 
-        $parent = Arr::last($this->loopsStack);
+        $stack = &$this->currentLoopStack();
+        $parent = Arr::last($stack);
 
-        $this->loopsStack[] = [
+        $stack[] = [
             'iteration' => 0,
             'index' => 0,
             'remaining' => $length ?? null,
@@ -43,7 +47,7 @@ trait ManagesLoops
             'last' => isset($length) ? $length == 1 : null,
             'odd' => false,
             'even' => true,
-            'depth' => count($this->loopsStack) + 1,
+            'depth' => count($stack) + 1,
             'parent' => $parent ? (object) $parent : null,
         ];
     }
@@ -53,9 +57,10 @@ trait ManagesLoops
      */
     public function incrementLoopIndices()
     {
-        $loop = $this->loopsStack[$index = count($this->loopsStack) - 1];
+        $stack = &$this->currentLoopStack();
+        $loop = $stack[$index = count($stack) - 1];
 
-        $this->loopsStack[$index] = array_merge($this->loopsStack[$index], [
+        $stack[$index] = array_merge($loop, [
             'iteration' => $loop['iteration'] + 1,
             'index' => $loop['iteration'],
             'first' => $loop['iteration'] == 0,
@@ -71,7 +76,7 @@ trait ManagesLoops
      */
     public function popLoop()
     {
-        array_pop($this->loopsStack);
+        array_pop($this->currentLoopStack());
     }
 
     /**
@@ -81,7 +86,7 @@ trait ManagesLoops
      */
     public function getLastLoop()
     {
-        if ($last = Arr::last($this->loopsStack)) {
+        if ($last = Arr::last($this->currentLoopStack())) {
             return (object) $last;
         }
     }
@@ -93,6 +98,21 @@ trait ManagesLoops
      */
     public function getLoopStack()
     {
-        return $this->loopsStack;
+        return $this->currentLoopStack();
+    }
+
+    private function &currentLoopStack(): array
+    {
+        $context = Context::getContainer();
+        if (! $context instanceof ArrayObject) {
+            return $this->loopsStack;
+        }
+
+        // Context::copy() copies entries, so key by the context object itself.
+        static $stacks;
+        $stacks ??= new WeakMap();
+        $stacks[$context] ??= new WeakMap();
+        $stacks[$context][$this] ??= [];
+        return $stacks[$context][$this];
     }
 }

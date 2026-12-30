@@ -13,6 +13,8 @@ declare(strict_types=1);
 namespace HyperfTest\ViewEngine;
 
 use Hyperf\Context\ApplicationContext;
+use Hyperf\Context\Context;
+use Hyperf\Engine\Coroutine;
 use Hyperf\ViewEngine\Contract\FactoryInterface;
 use Hyperf\ViewEngine\Contract\FinderInterface;
 use Hyperf\ViewEngine\Contract\ViewInterface;
@@ -45,6 +47,55 @@ class BladeTest extends TestCase
             file_put_contents(__DIR__ . '/storage/view/vendor/admin_custom/simple_4.blade.php', 'from_vendor');
             file_put_contents(__DIR__ . '/storage/view/vendor/admin_config/simple_4.blade.php', 'from_vendor');
         }
+    }
+
+    public function testLoopStackIsIsolatedAcrossCoroutines()
+    {
+        $factory = view();
+        $factory->addLoop([1, 2]);
+        $parentId = Coroutine::id();
+        $childLoop = null;
+
+        $child = Coroutine::create(static function () use ($factory, $parentId, &$childLoop) {
+            Context::copy($parentId);
+            $factory->addLoop([1, 2, 3]);
+            Coroutine::yield();
+            $childLoop = $factory->getLastLoop();
+            $factory->popLoop();
+        });
+
+        $factory->incrementLoopIndices();
+        $parentLoop = $factory->getLastLoop();
+        $factory->popLoop();
+        $stack = $factory->getLoopStack();
+        Coroutine::resumeById($child->getId());
+
+        $this->assertSame(2, $parentLoop->count);
+        $this->assertSame(1, $parentLoop->iteration);
+        $this->assertSame([], $stack);
+        $this->assertSame(3, $childLoop->count);
+        $this->assertSame(1, $childLoop->depth);
+        $this->assertNull($childLoop->parent);
+        $this->assertSame(0, $childLoop->iteration);
+    }
+
+    public function testNestedLoopsBelongToTheirFactory()
+    {
+        $factory = view();
+        $other = clone $factory;
+        $factory->addLoop([1, 2]);
+        $factory->incrementLoopIndices();
+        $other->addLoop([3]);
+        $factory->addLoop([4, 5, 6]);
+
+        $this->assertSame(1, $other->getLastLoop()->depth);
+        $this->assertSame(2, $factory->getLastLoop()->depth);
+        $this->assertSame(1, $factory->getLastLoop()->parent->iteration);
+        $factory->popLoop();
+        $this->assertSame(2, $factory->getLastLoop()->count);
+        $factory->popLoop();
+        $this->assertNull($factory->getLastLoop());
+        $other->popLoop();
     }
 
     public function testRegisterComponents()
