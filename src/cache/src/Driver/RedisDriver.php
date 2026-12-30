@@ -123,12 +123,46 @@ class RedisDriver extends Driver implements KeyCollectorInterface
 
     public function clearPrefix(string $prefix): bool
     {
+        $targetPrefix = $this->getCacheKey($prefix);
+        $redisPrefix = $this->redis->getOption(\Redis::OPT_PREFIX);
+        $hasRedisPrefix = is_string($redisPrefix) && $redisPrefix !== '';
+        $prefixLength = $hasRedisPrefix ? strlen($redisPrefix) : 0;
+        $expectedPrefix = $hasRedisPrefix ? $redisPrefix . $targetPrefix : $targetPrefix;
+
+        $scanPrefixed = false;
+        if ($hasRedisPrefix && defined(\Redis::class . '::SCAN_PREFIX')) {
+            $scanOption = $this->redis->getOption(\Redis::OPT_SCAN);
+            $scanPrefixed = is_int($scanOption) && ($scanOption & \Redis::SCAN_PREFIX) === \Redis::SCAN_PREFIX;
+        }
+
+        if ($hasRedisPrefix && $scanPrefixed && strpbrk($redisPrefix, '*?[]\\') !== false) {
+            $cursor = '0';
+            $pattern = $this->escapeScanPattern($expectedPrefix) . '*';
+            while (true) {
+                $result = $this->redis->rawCommand('SCAN', $cursor, 'MATCH', $pattern, 'COUNT', 10000);
+                if (! is_array($result) || ! isset($result[0], $result[1]) || ! is_array($result[1])) {
+                    break;
+                }
+
+                $cursor = (string) $result[0];
+                if ($result[1] !== []) {
+                    $this->deleteMatchedKeys($result[1], $expectedPrefix, $hasRedisPrefix, $prefixLength);
+                }
+
+                if ($cursor === '' || $cursor === '0') {
+                    break;
+                }
+            }
+
+            return true;
+        }
+
         $iterator = null;
-        $key = $prefix . '*';
+        $pattern = $this->escapeScanPattern($hasRedisPrefix && $scanPrefixed ? $targetPrefix : $expectedPrefix) . '*';
         while (true) {
-            $keys = $this->redis->scan($iterator, $this->getCacheKey($key), 10000);
-            if (! empty($keys)) {
-                $this->redis->del(...$keys);
+            $keys = $this->redis->scan($iterator, $pattern, 10000);
+            if (is_array($keys) && ! empty($keys)) {
+                $this->deleteMatchedKeys($keys, $expectedPrefix, $hasRedisPrefix, $prefixLength);
             }
 
             if (empty($iterator)) {
@@ -158,5 +192,32 @@ class RedisDriver extends Driver implements KeyCollectorInterface
     public function getConnection(): mixed
     {
         return $this->redis;
+    }
+
+    private function escapeScanPattern(string $value): string
+    {
+        return strtr($value, [
+            '\\' => '\\\\',
+            '*' => '\*',
+            '?' => '\?',
+            '[' => '\[',
+            ']' => '\]',
+        ]);
+    }
+
+    private function deleteMatchedKeys(array $keys, string $expectedPrefix, bool $hasRedisPrefix, int $prefixLength): void
+    {
+        $matchedKeys = [];
+        foreach ($keys as $key) {
+            if (! is_string($key) || ! str_starts_with($key, $expectedPrefix)) {
+                continue;
+            }
+
+            $matchedKeys[] = $hasRedisPrefix ? substr($key, $prefixLength) : $key;
+        }
+
+        if ($matchedKeys !== []) {
+            $this->redis->del(...$matchedKeys);
+        }
     }
 }
